@@ -62,4 +62,4 @@ A decent DJ fades from one song to the next. A great DJ:
 └─────────────────────────────────────────────────────────────┘
 ```
 
-See [`docs/README.md`](./README.md) for the research and plans behind each layer.
+See [`docs/README.md`](../README.md) for the research and plans behind each layer.

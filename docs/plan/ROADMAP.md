@@ -1,6 +1,6 @@
 # Roadmap
 
-This is the original plan. What is built today: [HOW-IT-WORKS.md](./HOW-IT-WORKS.md).
+This is the original plan. What is built today: [HOW-IT-WORKS.md](../HOW-IT-WORKS.md).
 
 Default posture: **personal/local mode** (one user, own machine, own library; see [ARCHITECTURE](./ARCHITECTURE.md) s6 for going public). Public features (rooms with multiple listeners, hosted catalog) come last and re-open licensing.
 

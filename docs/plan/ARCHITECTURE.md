@@ -1,6 +1,6 @@
 # LICDJ Architecture
 
-Companion docs: [VISION](./VISION.md), [Synthesis](./research/00-synthesis.md), [Transition engine](./TRANSITION-ENGINE.md), [Roadmap](./ROADMAP.md).
+Companion docs: [VISION](./VISION.md), [Synthesis](../research/00-synthesis.md), [Transition engine](./TRANSITION-ENGINE.md), [Roadmap](./ROADMAP.md).
 
 **Default mode: personal/local.** LICDJ is designed first as a single-user app the founder runs on their own machine with their own library. In that mode licence constraints on model weights are relaxed (pick the best tool for quality), sourcing is files on disk, and rooms/public streaming are off. A public/commercial mode is a later option with a different tool list and sourcing; see section 6.
 

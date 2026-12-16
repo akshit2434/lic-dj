@@ -2,7 +2,7 @@
 
 Status: lead-researcher synthesis, 2026-12-14. Built on the five raw notes in [`raw/`](./raw/) plus a fact-check pass (section 8). Not legal advice.
 
-Reading order: this file, then [`../ARCHITECTURE.md`](../ARCHITECTURE.md), then [`../TRANSITION-ENGINE.md`](../TRANSITION-ENGINE.md) (the core).
+Reading order: this file, then [`../ARCHITECTURE.md`](../plan/ARCHITECTURE.md), then [`../TRANSITION-ENGINE.md`](../plan/TRANSITION-ENGINE.md) (the core).
 
 ---
 

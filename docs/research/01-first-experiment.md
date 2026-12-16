@@ -1,5 +1,7 @@
 # Experiment 1: 7 Hindi/Punjabi songs, analysis + hand-planned remix
 
+> This is a logbook. File names and commands are those of the day; `worker/`, `data/` and the `remix_*` scripts no longer exist. Today's layout: [HOW-IT-WORKS](../HOW-IT-WORKS.md). The old code is in git up to commit `be27d42`.
+
 Date: 2026-12-14. Code: `worker/licdj/` (`analyze.py`, `lyrics.py`, `engine.py`, `remix_v1..v3.py`). Viewer: `data/viewer.html`.
 
 ## Setup
@@ -239,3 +241,14 @@ Cause, seen by comparing spectrograms with KTH's recording: ours were flat block
 - Crab drop: scratches the word that was just speeding up, over a kick and a soft snare build. It had no beat under it at all.
 
 Lesson: compare against a real recording's spectrogram, not only summary numbers. Still to be judged by ear.
+
+## Rebuild as a program anyone can install (2026-12-16)
+
+Same DJ, new structure: one package, one folder per song, one command, Windows and Mac. What was measured on the way:
+
+- **Nothing about the mixing changed by moving the code.** 42 blocks (two automatic sets and every device) were rendered with the old and the new code: all 42 identical, sample for sample.
+- **Time-stretching moved from the Rubber Band program to the copy inside pedalboard.** Hits land within a few milliseconds of the old renders. One surprise: the old program turned a stretch down whenever it would clip, about 3 dB on loud songs (Gallan Goodiyaan, Abhi Toh Party). So the loudness match between songs was off; now it isn't.
+- **pedalboard's own pitch shift loses up to 5 dB** on short vocal slices. Stretching further and resampling back matches the old sound within 2 dB and is faster.
+- **Lyric alignment without a compiler.** Our own Viterbi over the same speech model gives the same word times (median difference 0) and peaks at 2.7 GB of memory instead of 11.8 GB.
+- **Beats, key, loudness and energy** come out identical for the six songs compared, the cue sheets for all 18.
+- Founder report: songs were queued and the set restarted by itself around 21:40. Cause: test scripts of the coding agent, pointed at the running player. Now only the window in control can change a set, a restart has to be confirmed, and tests never touch a running player (`tests/test_server.py`).

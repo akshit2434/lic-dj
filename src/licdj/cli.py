@@ -74,7 +74,7 @@ def doctor(a):
             missing = [f for f in library.READY if not (library.folder(slug) / f).exists()]
             ok(False, f"{slug} is unfinished (no {', '.join(missing)}): run `dj add`")
     free = shutil.disk_usage(MUSIC if MUSIC.exists() else ROOT).free / 1e9
-    ok(free > 5, f"{free:.0f} GB free (a song takes about 0.1 GB, the tools for adding songs about 4 GB)")
+    ok(free > 5, f"{free:.0f} GB free (a song takes about 0.1 GB, the tools for adding songs about 2.5 GB)")
     if importlib.util.find_spec("torch"):
         from .ingest.audio import ffmpeg
         from .ingest.models import device

@@ -2,7 +2,7 @@
 
 The core of LICDJ. Input: `TrackAnalysis` objects ([ARCHITECTURE s2.4](./ARCHITECTURE.md)). Output: a `TransitionScript` executed by the browser engine.
 
-**All numeric defaults below are priors** distilled from DJ pedagogy (mostly marked unverified in [raw/03](./research/raw/03-transition-craft-and-theory.md)) and my judgement. They live in one `config/dj-defaults.ts`, are overridable per genre, and are to be calibrated against the eval set in section (i). Do not treat them as facts.
+**All numeric defaults below are priors** distilled from DJ pedagogy (mostly marked unverified in [raw/03](../research/raw/03-transition-craft-and-theory.md)) and my judgement. They live in one `config/dj-defaults.ts`, are overridable per genre, and are to be calibrated against the eval set in section (i). Do not treat them as facts.
 
 Pipeline per transition:
 
@@ -539,7 +539,7 @@ Parse request -> vector (`dEnergy, dValence, dTempo, genreTarget embedding, stre
 
 ### Learned layer (later)
 
-Log `(context, chosen plan, outcome)`: outcomes = skip within 20 s, thumbs, vote, dance-floor proxy (reactions), host overrides. Train a contextual bandit / pairwise ranker over plan features (the scores above) to reweight terms per room (DJ-MC-style online learning, [raw/04 s2](./research/raw/04-prior-art.md); lab result: transition-aware sequencing beat greedy, n=24/23). Only reweights candidates the deterministic layer already deemed valid.
+Log `(context, chosen plan, outcome)`: outcomes = skip within 20 s, thumbs, vote, dance-floor proxy (reactions), host overrides. Train a contextual bandit / pairwise ranker over plan features (the scores above) to reweight terms per room (DJ-MC-style online learning, [raw/04 s2](../research/raw/04-prior-art.md); lab result: transition-aware sequencing beat greedy, n=24/23). Only reweights candidates the deterministic layer already deemed valid.
 
 ---
 
@@ -560,7 +560,7 @@ Log `(context, chosen plan, outcome)`: outcomes = skip within 20 s, thumbs, vote
 | Energy arc shape | template curves | later learned per room | |
 | Timing of every audio action | **Rules/DSL** | never ML | Latency, safety |
 
-LLM contract: input = JSON of top-5 validated plans (scores, techniques, energies, keys, lyric/meme flags) + room state + recent history; output = `{choice, reason, confidence}` under JSON schema; timeout 1.5 s; on timeout/invalid -> highest score. Cache per (A,B,context hash). The LLM can never emit script timings. DJustify shows LLM planning is competitive but non-deterministic and needs a verifier ([raw/04](./research/raw/04-prior-art.md)); our verifier is the validator + offline checks below.
+LLM contract: input = JSON of top-5 validated plans (scores, techniques, energies, keys, lyric/meme flags) + room state + recent history; output = `{choice, reason, confidence}` under JSON schema; timeout 1.5 s; on timeout/invalid -> highest score. Cache per (A,B,context hash). The LLM can never emit script timings. DJustify shows LLM planning is competitive but non-deterministic and needs a verifier ([raw/04](../research/raw/04-prior-art.md)); our verifier is the validator + offline checks below.
 
 ---
 
@@ -593,4 +593,4 @@ Analysis-level accuracy (before any mixing): beats F-measure and downbeat F on a
 4. **Online**: skip rate within 20 s of a transition, thumbs, host overrides, meme feedback; A/B techniques per room.
 5. **Per-genre** results are required before enabling a technique for that genre (default to safe `echoOut`/short blend for unknown genres).
 
-Ground truth for cue behaviour can come from real DJ mixes via Kim et al. 2020's DTW alignment ([raw/04 s2](./research/raw/04-prior-art.md), 20k transitions, scraped from 1001Tracklists: check ToS) to compare chosen out/in points vs human choices (distribution of transition lengths and positions).
+Ground truth for cue behaviour can come from real DJ mixes via Kim et al. 2020's DTW alignment ([raw/04 s2](../research/raw/04-prior-art.md), 20k transitions, scraped from 1001Tracklists: check ToS) to compare chosen out/in points vs human choices (distribution of transition lengths and positions).
