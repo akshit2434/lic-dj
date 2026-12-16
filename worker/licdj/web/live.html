@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LICDJ Live</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#0b0b10; --panel:#14141c; --line:#262634; --text:#ececf3; --dim:#8b8ba3; --acc:#ff3d7f; --acc2:#3dd6ff; --ok:#38e07b; --warn:#ffb020; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; letter-spacing:.5px; }
+  header h1 b { color:var(--acc); }
+  header .sp { flex:1; }
+  button { background:#1e1e2a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; font:inherit; }
+  button:hover { border-color:#3a3a50; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  select, input { background:#1a1a24; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:inherit; }
+  main { display:grid; grid-template-columns: minmax(380px, 1.15fr) minmax(320px, 1fr); gap:18px; padding:18px 22px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .panel h2 { margin:0 0 10px; font-size:12px; text-transform:uppercase; letter-spacing:1.2px; color:var(--dim); font-weight:600; }
+  #now .title { font-size:30px; font-weight:700; line-height:1.1; }
+  #now .meta { color:var(--dim); margin-top:4px; }
+  #now .section { display:inline-block; margin-top:10px; padding:3px 9px; border-radius:99px; background:#24243a; color:var(--acc2); font-size:12px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; }
+  #lyric { min-height:54px; margin:14px 0 4px; font-size:20px; font-weight:600; color:#fff; }
+  #lyric .w.on { color:var(--acc); }
+  #lyric .w { transition: color .08s; }
+  .bar { height:6px; background:#22222e; border-radius:99px; overflow:hidden; margin-top:12px; position:relative; }
+  .bar > i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); }
+  .bar .mk { position:absolute; top:-3px; width:2px; height:12px; background:#fff8; }
+  .timeline { position:relative; height:46px; margin-top:10px; }
+  .timeline .ev { position:absolute; top:0; height:18px; border-radius:4px; font-size:10px; padding:2px 4px; overflow:hidden; white-space:nowrap; color:#000; font-weight:600; }
+  .timeline .ph { position:absolute; top:0; bottom:0; width:2px; background:#fff; box-shadow:0 0 8px #fff; }
+  #upcoming { margin-top:12px; }
+  .evrow { display:flex; gap:10px; padding:5px 0; border-bottom:1px dashed #22222e; font-size:13px; }
+  .evrow .t { width:46px; color:var(--dim); font-variant-numeric:tabular-nums; text-align:right; }
+  .evrow.past { opacity:.35; }
+  .tag { display:inline-block; font-size:10px; padding:1px 6px; border-radius:4px; margin-right:6px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:#000; }
+  #next .lockline { display:flex; align-items:center; gap:10px; margin-bottom:10px; color:var(--dim); }
+  #next .lockline b { color:var(--warn); font-variant-numeric:tabular-nums; }
+  .q { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; margin-bottom:7px; background:#181822; }
+  .q .n { width:20px; color:var(--dim); }
+  .q .nm { flex:1; font-weight:600; }
+  .q select { max-width:190px; }
+  .q.first { border-color:var(--acc); }
+  .empty { color:var(--dim); font-style:italic; padding:6px 2px; }
+  #lib { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:9px; }
+  .card { border:1px solid var(--line); border-radius:11px; padding:10px 11px; background:#181822; cursor:pointer; position:relative; transition: transform .08s, border-color .08s; }
+  .card:hover { transform: translateY(-1px); border-color:#44445c; }
+  .card .ct { font-weight:700; padding-right:58px; }
+  .card .ca { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .cm { font-size:11px; color:var(--dim); margin-top:5px; }
+  .badge { position:absolute; top:8px; right:8px; font-size:10px; font-weight:700; text-transform:uppercase; padding:1px 6px; border-radius:99px; }
+  .b-smooth { background:#123d27; color:var(--ok); }
+  .b-ok { background:#3a3112; color:var(--warn); }
+  .b-jump { background:#3d1220; color:#ff6b8f; }
+  .b-playing { background:#1d2c44; color:var(--acc2); }
+  .card .acts { display:flex; gap:6px; margin-top:8px; }
+  .card .acts button { padding:3px 7px; font-size:12px; white-space:nowrap; }
+  .history { font-size:12px; color:var(--dim); }
+  .history div { padding:3px 0; }
+  .status { font-size:12px; color:var(--dim); }
+  .status .r { color:var(--warn); }
+  .status .e { color:#ff6b8f; }
+  #startbox { display:flex; gap:8px; align-items:center; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .full { grid-column: 1 / -1; }
+  button:disabled { opacity:.45; cursor:default; }
+  #deck { position:sticky; top:0; z-index:5; box-shadow:0 10px 24px #000a; }
+  #transport { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  #transport .ctl { min-width:42px; font-size:16px; line-height:1.2; }
+  #playBtn { min-width:52px; }
+  #clock { font-variant-numeric:tabular-nums; color:var(--dim); min-width:96px; }
+  #asapMsg { color:var(--warn); font-size:13px; min-height:18px; }
+  #scrub { position:relative; height:46px; margin-top:12px; border-radius:9px; background:#1a1a24; overflow:hidden; cursor:pointer; touch-action:none; user-select:none; }
+  #scrub .blk { position:absolute; top:0; bottom:0; border-right:2px solid var(--bg); overflow:hidden; }
+  #scrub .tr { position:absolute; left:0; top:0; bottom:0; background:repeating-linear-gradient(115deg,#ffffff30 0 5px,transparent 5px 11px); }
+  #scrub .lb { position:absolute; left:8px; right:4px; top:14px; font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 3px #000a; pointer-events:none; }
+  #scrub .shade { position:absolute; left:0; top:0; bottom:0; background:#0007; pointer-events:none; }
+  #scrub .ph { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:#fff; box-shadow:0 0 8px #fff; pointer-events:none; }
+  #scrub:focus-visible, button:focus-visible, select:focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
+  .timeline { cursor:pointer; touch-action:none; user-select:none; }
+  @media (max-width: 820px) { main { grid-template-columns:minmax(0,1fr); padding:14px; } header { flex-wrap:wrap; } }
+  .hint { color:var(--dim); font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LIC<b>DJ</b> live</h1>
+  <div id="startbox">
+    <select id="firstSong"><option value="">First song: surprise me</option></select>
+    <input id="seed" type="number" value="7" style="width:70px" title="Seed: same seed + same choices = same set">
+    <button class="primary" id="startBtn">Start the set</button>
+  </div>
+  <div class="sp"></div>
+  <div class="status" id="status">idle</div>
+</header>
+
+<main>
+  <section class="panel full" id="deck">
+    <div id="transport">
+      <button class="ctl" id="prevBtn" title="Back to the start of this song, or the one before" aria-label="Previous" disabled>⏮</button>
+      <button class="ctl" id="playBtn" title="Play / pause (space)" aria-label="Play or pause" disabled>▶</button>
+      <button class="ctl" id="nextBtn" title="Jump to where the next transition starts" aria-label="Next" disabled>⏭</button>
+      <span id="clock">0:00 / 0:00</span>
+      <button class="primary" id="asapBtn" title="Mix into the next song from the next possible bar (T)" disabled>⚡ Transition now</button>
+      <select id="asapDev" title="Which transition to use for Transition now"><option value="">Auto transition</option></select>
+      <span id="asapMsg"></span>
+    </div>
+    <div id="scrub" role="slider" tabindex="0" aria-label="Position in the set" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+    <div class="hint">Drag or scroll on the bar to move through the set (← → = 5 s). Striped parts are transitions.</div>
+  </section>
+
+  <section class="panel" id="now">
+    <h2>Now playing</h2>
+    <div class="title" id="nowTitle">—</div>
+    <div class="meta" id="nowMeta">Press “Start the set”. Audio starts a few seconds later.</div>
+<div id="flow" style="color:#7fd1b9;font-size:13px;margin-top:4px"></div>
+    <span class="section" id="nowSection" style="display:none"></span>
+    <div id="lyric"></div>
+    <div class="bar" id="blockBar"><i id="blockProg" style="width:0"></i></div>
+    <div class="timeline" id="timeline"></div>
+    <div id="upcoming"></div>
+  </section>
+
+  <section class="panel" id="next">
+    <h2>Up next</h2>
+    <div class="lockline"><span id="lockText">—</span><span class="sp" style="flex:1"></span><button id="nowBtn" title="Mix the next song now, but keep the planned transition point">Lock in now</button></div>
+    <div id="queue"></div>
+    <div class="hint">Click a song below to queue it. Pick a transition per song, or leave it on Auto. With nothing queued, the DJ picks a compatible song itself and the set never ends. Queueing two songs ahead lets the DJ plant easter-egg teases of the second one.</div>
+    <h2 style="margin-top:16px">Played</h2>
+    <div class="history" id="history"></div>
+  </section>
+
+  <section class="panel full">
+    <div class="row" style="margin-bottom:10px">
+      <h2 style="margin:0">Library</h2>
+      <input id="filter" placeholder="filter: title, mood, bpm…" style="flex:1; max-width:320px">
+      <span class="status">badges compare against <b id="fromSong">—</b>: <span class="badge b-smooth" style="position:static">smooth</span> same tempo &amp; key,
+      <span class="badge b-ok" style="position:static">ok</span> tempo within 13%, <span class="badge b-jump" style="position:static">jump</span> big tempo change (cut transitions)</span>
+    </div>
+    <div id="lib"></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const TYPE_COL = { drop:'#ff3d7f', blend:'#3dd6ff', loop:'#ffd60a', stutter:'#ff9e00', move:'#9b5de5', egg:'#38e07b', solo:'#ff6b8f',
+  rewind:'#f15bb5', riser:'#00f5d4', gap:'#ffffff', fill:'#c77dff', 'echo-out':'#48cae4', cut:'#ff4d4d', tease:'#80ed99', edit:'#adb5bd', drums:'#ffb703', filter:'#90e0ef', note:'#adb5bd' };
+let S = null, ctx = null, devices = [];
+const details = new Map();   // uid -> full block (events, lyrics, bars)
+const buffers = new Map();   // uid -> AudioBuffer (only around the playhead)
+const loading = new Map();   // uid -> promise
+const nodes = new Map();     // uid -> {src, gain, at, off, end}
+// The clock: set position = aPos + (ctx time - aT) while playing. Blocks sit end to end using playDur.
+const P = { session: null, blocks: [], aPos: 0, aT: 0, playing: false, stalled: true, drag: null };
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) } : {});
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+const fmt = s => { s = Math.max(0, s); return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; };
+const libBySlug = () => Object.fromEntries((S?.library||[]).map(s => [s.slug, s]));
+const nice = d => (d || '').replace(/_/g, ' ');
+const hue = slug => { let h = 7; for (const c of slug) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+const total = () => P.blocks.reduce((a, b) => a + b.playDur, 0);
+const startOf = k => P.blocks.slice(0, k).reduce((a, b) => a + b.playDur, 0);
+function position() {
+  const p = P.playing && !P.stalled ? P.aPos + (ctx.currentTime - P.aT) : P.aPos;
+  return Math.min(Math.max(0, p), total());
+}
+function locate(pos) {
+  let off = 0;
+  for (let k = 0; k < P.blocks.length; k++) {
+    if (pos < off + P.blocks[k].playDur || k === P.blocks.length - 1) return { k, t: Math.min(pos - off, P.blocks[k].playDur), off };
+    off += P.blocks[k].playDur;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- audio
+function load(b) {
+  if (buffers.has(b.uid) && details.has(b.uid)) return Promise.resolve(true);
+  if (loading.has(b.uid)) return loading.get(b.uid);
+  const p = (async () => {
+    try {
+      const [d, ab] = await Promise.all([details.get(b.uid) || api(`/api/block?uid=${b.uid}`),
+        fetch(b.url).then(r => { if (!r.ok) throw new Error('audio ' + r.status); return r.arrayBuffer(); })]);
+      const buf = await ctx.decodeAudioData(ab);
+      details.set(b.uid, d); buffers.set(b.uid, buf);
+      return true;
+    } catch (e) { console.warn('load failed', b.uid, e); return false; }
+    finally { loading.delete(b.uid); }
+  })();
+  loading.set(b.uid, p);
+  return p;
+}
+function stopNode(uid, when = ctx.currentTime) {
+  const n = nodes.get(uid); if (!n) return;
+  nodes.delete(uid);
+  try { n.gain.gain.cancelScheduledValues(when); n.gain.gain.setTargetAtTime(0, when, 0.004); n.src.stop(when + 0.04); } catch (e) {}
+}
+function stopAll() { for (const uid of [...nodes.keys()]) stopNode(uid); }
+function setEnd(n, end) {   // play until `end` (ctx time), with a tiny fade so a cut never clicks
+  n.end = end;
+  const g = n.gain.gain, f = Math.max(ctx.currentTime, end - 0.006);
+  g.cancelScheduledValues(0); g.setValueAtTime(1, ctx.currentTime); g.setValueAtTime(1, f); g.linearRampToValueAtTime(0, Math.max(f + 0.001, end));
+  try { n.src.stop(end + 0.01); } catch (e) {}
+}
+
+// Make the scheduled audio match the clock and the block list. Safe to call at any time.
+function sync() {
+  if (!ctx || !P.playing || !P.blocks.length) return;
+  const now = ctx.currentTime;
+  if (!P.stalled) {
+    const raw = P.aPos + (now - P.aT);
+    if (raw >= total()) { P.aPos = total(); P.stalled = true; P.waitEnd = true; }
+  }
+  let at = locate(P.stalled ? P.aPos : position());
+  if (P.stalled) {
+    if (P.waitEnd && P.aPos >= total() - 0.001) return;     // ran out: the next block isn't mixed yet
+    const b = P.blocks[at.k];
+    if (!buffers.has(b.uid)) { if (b.url) load(b).then(ok => ok && sync()); return; }
+    P.stalled = false; P.waitEnd = false; P.aT = now + 0.06;
+  }
+  const keep = new Set();
+  for (let k = at.k; k < Math.min(P.blocks.length, at.k + 3); k++) {
+    const b = P.blocks[k], begin = P.aT + (startOf(k) - P.aPos), end = begin + b.playDur;
+    if (end <= now) continue;
+    keep.add(b.uid);
+    const buf = buffers.get(b.uid);
+    if (!buf) {
+      if (k === at.k) { P.aPos = position(); P.stalled = true; stopAll(); }   // freeze the clock until it's loaded
+      if (b.url) load(b).then(ok => ok && sync());
+      if (k === at.k) return;
+      break;
+    }
+    const n = nodes.get(b.uid);
+    if (n) {
+      if (Math.abs(n.begin - begin) < 0.002) { if (Math.abs(n.end - end) > 0.002) setEnd(n, end); continue; }
+      stopNode(b.uid);
+    }
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buf; src.connect(gain); gain.connect(ctx.destination);
+    const when = Math.max(begin, now + 0.005), offset = when - begin;
+    src.start(when, offset);
+    const node = { src, gain, begin };
+    nodes.set(b.uid, node); setEnd(node, end);
+    if (offset > 0.01) { gain.gain.setValueAtTime(0, now); gain.gain.setValueAtTime(0, when); gain.gain.linearRampToValueAtTime(1, when + 0.01); }
+  }
+  for (const uid of [...nodes.keys()]) if (!keep.has(uid)) stopNode(uid);
+  for (const uid of [...buffers.keys()]) {                  // keep memory small: only blocks near the playhead
+    const i = P.blocks.findIndex(b => b.uid === uid);
+    if (i < 0 || i < at.k - 1 || i > at.k + 2) buffers.delete(uid);
+  }
+}
+setInterval(sync, 200);
+
+function seek(pos) {
+  if (!ctx || !P.blocks.length) return;
+  const first = P.blocks.findIndex(b => b.url);             // very old blocks are no longer on disk
+  pos = Math.min(Math.max(startOf(Math.max(0, first)), pos), Math.max(0, total() - 6));   // leave room to mix what follows
+  stopAll();
+  P.aPos = pos; P.stalled = true; P.waitEnd = false;
+  sync(); poll(true);
+}
+function play() { if (!ctx || P.playing) return; ctx.resume(); P.playing = true; P.stalled = true; sync(); poll(true); }
+function pause() { if (!P.playing) return; P.aPos = position(); P.playing = false; stopAll(); poll(true); }
+const toggle = () => P.playing ? pause() : play();
+
+// Take over the server's block list without disturbing what is audible.
+async function adopt(state) {
+  if (P.session !== state.session) {
+    stopAll(); P.session = state.session; P.blocks = []; P.aPos = 0; P.stalled = true; P.waitEnd = false;
+    details.clear(); buffers.clear();
+  }
+  const same = state.blocks.length === P.blocks.length && state.blocks.every((b, i) => b.uid === P.blocks[i].uid && Math.abs(b.playDur - P.blocks[i].playDur) < 0.001);
+  if (same) { P.blocks = state.blocks; return; }
+  const cur = P.blocks.length ? P.blocks[locate(position()).k] : null;
+  const i = cur ? state.blocks.findIndex(b => b.uid === cur.uid) : -1;
+  const nxt = state.blocks[i + 1];
+  if (ctx && nxt && nxt.url) await load(nxt);               // decode first, so the swap below is instant
+  if (P.session !== state.session) return;
+  if (i >= 0 && P.blocks.length) {
+    const here = locate(position());
+    if (P.blocks[here.k].uid === cur.uid) {
+      let t = here.t; const b = state.blocks[i];
+      if (b.playDur < cur.playDur - 0.001 && t > b.playDur - 0.08) {
+        // the cut point already went by (slow mix or a seek): leave from the next bar instead
+        const bars = (details.get(cur.uid)?.bars || []).map(x => x[0]);
+        const cut = bars.find(x => x > t + 0.15 && x < cur.dur - 0.5) ?? Math.min(cur.dur, t + 0.3);
+        b.playDur = cut; api('/api/cut', { uid: b.uid, playDur: cut });
+      }
+      const off = state.blocks.slice(0, i).reduce((a, x) => a + x.playDur, 0);
+      if (P.playing && !P.stalled) { P.aPos = off + t; P.aT = ctx.currentTime; }
+      else P.aPos = off + t;
+    } else P.aPos = Math.min(position(), state.blocks.reduce((a, x) => a + x.playDur, 0));
+    if (P.playing && !P.stalled) P.aT = ctx.currentTime;
+  }
+  P.blocks = state.blocks;
+  sync();
+}
+
+// ---------------------------------------------------------------- controls
+$('#startBtn').onclick = async () => {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+  await ctx.resume();
+  stopAll(); P.playing = false; asapWanted = null;
+  await api('/api/start', { slug: $('#firstSong').value || null, seed: Number($('#seed').value) });
+  P.playing = true; P.stalled = true; P.aPos = 0;
+  $('#startBtn').textContent = 'Restart';
+  poll(true);
+};
+$('#playBtn').onclick = async () => {
+  if (!ctx) {          // the page was reloaded while a set was running: pick it up where it was
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+    await ctx.resume(); $('#startBtn').textContent = 'Restart';
+    const i = P.blocks.findIndex(b => b.uid === S.rep?.uid);
+    P.aPos = i >= 0 ? startOf(i) + S.rep.t : 0;
+  }
+  toggle();
+};
+$('#prevBtn').onclick = () => { const l = locate(position()); if (l) seek(l.t > 4 || l.k === 0 ? l.off : startOf(l.k - 1)); };
+$('#nextBtn').onclick = () => { const l = locate(position()); if (!l) return; l.k + 1 < P.blocks.length ? seek(startOf(l.k + 1)) : transitionNow(); };
+$('#nowBtn').onclick = () => api('/api/queue', { action:'now' });
+$('#filter').oninput = () => renderLib();
+
+let asapWanted = null;     // {n: newest uid when pressed}
+async function transitionNow(slug = null) {
+  if (!P.blocks.length) return;
+  if (!P.playing) play();
+  asapWanted = { uid: Math.max(...P.blocks.map(b => b.uid)), at: Date.now() };
+  await poll(true);        // the server needs a fresh position to find the nearest bar
+  await api('/api/queue', { action:'asap', slug, device: $('#asapDev').value || null });
+  poll(true);
+}
+$('#asapBtn').onclick = () => transitionNow();
+
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (P.blocks.length) $('#playBtn').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); seek(position() - 5); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); seek(position() + 5); }
+  else if (e.key === 't' || e.key === 'T') transitionNow();
+});
+
+// drag + wheel on a bar. map(fraction) -> set position; the jump happens on release so it doesn't stutter
+function scrubbable(el, range) {
+  let wheelT = null;
+  const posAt = (e, r) => { const b = el.getBoundingClientRect(); return r[0] + (r[1] - r[0]) * Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); };
+  el.addEventListener('pointerdown', e => { if (!ctx || !P.blocks.length) return; const r = range(); if (!r) return;
+    el.setPointerCapture(e.pointerId); P.drag = { el, r, pos: posAt(e, r) }; });
+  el.addEventListener('pointermove', e => { if (P.drag?.el === el && !P.drag.wheel) P.drag.pos = posAt(e, P.drag.r); });
+  const up = e => { if (P.drag?.el === el && !P.drag.wheel) { const p = P.drag.pos; P.drag = null; if (e.type === 'pointerup') seek(p); } };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => {
+    if (!ctx || !P.blocks.length) return;
+    e.preventDefault();
+    const r = range(); if (!P.drag) P.drag = { el, r, pos: position(), wheel: true };
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, px = e.deltaMode === 1 ? d * 30 : d;
+    P.drag.pos = Math.min(total(), Math.max(0, P.drag.pos + px * 0.08));
+    clearTimeout(wheelT); wheelT = setTimeout(() => { const p = P.drag?.pos; P.drag = null; if (p != null) seek(p); }, 220);
+  }, { passive: false });
+}
+// the set bar shows from two songs back to the newest mixed audio
+const windowRange = () => { const l = locate(position()); return l ? [startOf(Math.max(0, l.k - 2)), total()] : null; };
+scrubbable($('#scrub'), windowRange);
+scrubbable($('#timeline'), () => { const l = locate(position()); return l ? [l.off, l.off + P.blocks[l.k].playDur] : null; });
+
+// ---------------------------------------------------------------- server polling
+let pollTimer = null, polling = false, again = false;
+async function poll(fast) {
+  if (polling) { again = again || fast; return; }
+  polling = true; clearTimeout(pollTimer);
+  try {
+    const l = P.blocks.length && ctx ? locate(position()) : null;
+    S = await api('/api/state' + (l ? `?uid=${P.blocks[l.k].uid}&t=${l.t.toFixed(3)}&playing=${P.playing && !P.stalled ? 1 : 0}` : ''));
+    devices = S.devices;
+    if (!$('#firstSong').dataset.done && S.library.length) {
+      for (const s of S.library) { const o = document.createElement('option'); o.value = s.slug; o.textContent = `First song: ${s.title}`; $('#firstSong').appendChild(o); }
+      for (const d of devices) { const o = document.createElement('option'); o.value = d.id; o.textContent = nice(d.id); o.title = d.info; $('#asapDev').appendChild(o); }
+      $('#firstSong').dataset.done = 1; $('#seed').value = S.seed;
+    }
+    await adopt(S);
+    renderQueue(); renderLib(); renderHistory(); renderStatus();
+  } catch (e) { console.warn(e); $('#status').innerHTML = `<span class="e">player engine not reachable: is its window still open?</span>`; }
+  polling = false;
+  const soon = again; again = false;
+  pollTimer = setTimeout(poll, soon ? 0 : (asapWanted || S?.rendering || P.stalled && P.playing) ? 300 : 1000);
+}
+
+function renderStatus() {
+  const left = P.blocks.length ? total() - position() : 0;
+  let h = '';
+  if (S.rendering) h += `<span class="r">● mixing in ${S.rendering.title}${S.rendering.auto ? ' (DJ pick)' : ''}…</span> `;
+  if (S.error) h += `<span class="e">${S.error}</span> `;
+  if (P.blocks.length) h += `${fmt(left)} mixed ahead · seed ${S.seed}`;
+  else if (S.started) h += 'starting…';
+  $('#status').innerHTML = h || 'idle';
+  const has = !!P.blocks.length;
+  for (const id of ['prevBtn', 'playBtn', 'nextBtn', 'asapBtn']) $('#' + id).disabled = !has || (id !== 'playBtn' && !ctx);
+  const lockIn = has ? left - S.lockS : null;
+  if (!S.started) $('#lockText').textContent = '—';
+  else if (S.rendering) $('#lockText').innerHTML = `Locked in: <b>${S.rendering.title}</b>, mixing…`;
+  else if (lockIn !== null) $('#lockText').innerHTML = `Next choice locks in <b>${fmt(lockIn)}</b>` + (S.queue.length ? '' : ' · nothing queued, the DJ will pick');
+  else $('#lockText').textContent = 'Loading…';
+  const last = P.blocks[P.blocks.length - 1];
+  if (asapWanted && last && last.uid > asapWanted.uid && !S.asap && !S.rendering) asapWanted = null;
+  if (asapWanted && !S.asap && !S.rendering && Date.now() - asapWanted.at > 3000) asapWanted = null;   // the planned transition is already about to happen
+}
+
+function renderQueue() {
+  const L = libBySlug();
+  const q = S.queue;
+  const key = JSON.stringify([q, S.from]);                  // don't rebuild an open dropdown
+  if ($('#queue').dataset.key === key) return;
+  $('#queue').dataset.key = key;
+  const allowedFor = slug => (L[slug]?.allowed) || devices.map(d => d.id);
+  $('#queue').innerHTML = q.length ? '' : '<div class="empty">Nothing queued: the DJ will choose.</div>';
+  q.forEach((it, i) => {
+    const d = document.createElement('div'); d.className = 'q' + (i === 0 ? ' first' : '');
+    const allowed = allowedFor(it.slug);
+    d.innerHTML = `<span class="n">${i+1}</span><span class="nm">${L[it.slug]?.title || it.slug}</span>
+      <select title="Transition into this song">${['<option value="">Auto transition</option>'].concat(devices.map(dv =>
+        `<option value="${dv.id}" ${dv.id === it.device ? 'selected' : ''} ${i === 0 && !allowed.includes(dv.id) ? 'disabled' : ''} title="${dv.info}">${nice(dv.id)}</option>`)).join('')}</select>
+      <button title="Move up">↑</button><button title="Remove">✕</button>`;
+    const [sel, up, rm] = [d.querySelector('select'), ...d.querySelectorAll('button')];
+    sel.onchange = () => api('/api/queue', { action:'device', index:i, device: sel.value });
+    up.onclick = () => i > 0 && api('/api/queue', { action:'move', index:i, to:i-1 }).then(() => poll(true));
+    rm.onclick = () => api('/api/queue', { action:'remove', index:i }).then(() => poll(true));
+    $('#queue').appendChild(d);
+  });
+}
+
+function renderLib() {
+  if (!S) return;
+  const f = $('#filter').value.toLowerCase();
+  const key = JSON.stringify([f, S.from, S.library.length, S.queue.map(q=>q.slug)]);
+  if ($('#lib').dataset.key === key) return;
+  $('#lib').dataset.key = key;
+  $('#fromSong').textContent = libBySlug()[S.from]?.title || 'the current song';
+  $('#lib').innerHTML = '';
+  for (const s of S.library) {
+    const txt = `${s.title} ${s.artist} ${s.labels.join(' ')} ${s.bpm} ${s.camelot}`.toLowerCase();
+    if (f && !txt.includes(f)) continue;
+    const c = document.createElement('div'); c.className = 'card';
+    const queued = S.queue.some(q => q.slug === s.slug);
+    c.innerHTML = `${s.compat ? `<span class="badge b-${s.compat}">${s.compat}</span>` : ''}
+      <div class="ct">${s.title}</div><div class="ca">${s.artist}</div>
+      <div class="cm">${s.bpm} BPM · ${s.camelot} · ${s.labels.slice(0,3).join(', ')}</div>
+      <div class="acts"><button data-a="mix" title="Transition into this song right now">⚡ Now</button><button data-a="front" title="Put it first in the queue">Next</button><button data-a="add">${queued ? '✓' : 'Queue'}</button></div>`;
+    c.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation();
+      if (b.dataset.a === 'mix') return transitionNow(s.slug);
+      api('/api/queue', { action:'add', slug:s.slug, front: b.dataset.a === 'front' }).then(() => poll(true)); });
+    c.onclick = () => api('/api/queue', { action:'add', slug:s.slug }).then(() => poll(true));
+    $('#lib').appendChild(c);
+  }
+}
+
+function renderHistory() {
+  $('#history').innerHTML = P.blocks.slice().reverse().slice(0, 10).map(b =>
+    `<div>${b.from ? `${libBySlug()[b.from]?.title || b.from} → ` : ''}<b style="color:#ddd">${b.title}</b> · ${b.device ? nice(b.device) : 'opener'} · landed on ${b.land}${b.auto ? ' · DJ pick' : ''}${b.egg ? ` · egg teasing ${libBySlug()[b.egg.teases]?.title}` : ''} <span style="opacity:.5">(${b.renderSec}s to mix)</span></div>`).join('');
+}
+
+// ---------------------------------------------------------------- now-playing animation
+function renderScrub(pos) {
+  const el = $('#scrub'), r = P.drag ? P.drag.r.length && P.drag.el === el ? P.drag.r : windowRange() : windowRange();
+  if (!r) { if (el.firstChild) { el.innerHTML = ''; el.dataset.key = ''; } return; }
+  const w = Math.max(1, r[1] - r[0]), pc = x => 100 * (x - r[0]) / w;
+  const key = JSON.stringify([r[0].toFixed(2), P.blocks.map(b => [b.uid, b.playDur])]);
+  if (el.dataset.key !== key) {
+    el.dataset.key = key; el.innerHTML = '';
+    let off = 0;
+    for (const b of P.blocks) {
+      if (off + b.playDur > r[0] + 0.01) {
+        const d = document.createElement('div'); d.className = 'blk';
+        d.style.cssText = `left:${pc(off)}%; width:${100 * b.playDur / w}%; background:hsl(${hue(b.song)} 48% 34%)`;
+        d.innerHTML = `${b.from ? `<div class="tr" style="width:${Math.min(100, 100 * b.landsAt / b.playDur)}%"></div>` : ''}<div class="lb"></div>`;
+        d.querySelector('.lb').textContent = b.from ? `→ ${b.title}` : b.title;
+        d.title = b.from ? `${nice(b.device)} into ${b.title}` : b.title;
+        el.appendChild(d);
+      }
+      off += b.playDur;
+    }
+    el.insertAdjacentHTML('beforeend', '<div class="shade"></div><div class="ph"></div>');
+  }
+  el.querySelector('.shade').style.width = el.querySelector('.ph').style.left = `${Math.min(100, Math.max(0, pc(pos)))}%`;
+  el.setAttribute('aria-valuemax', Math.round(total())); el.setAttribute('aria-valuenow', Math.round(pos)); el.setAttribute('aria-valuetext', fmt(pos));
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  const pos = P.drag ? P.drag.pos : (P.blocks.length ? position() : 0);
+  renderScrub(pos);
+  $('#clock').textContent = `${fmt(pos)} / ${fmt(total())}`;
+  $('#playBtn').textContent = P.playing ? '⏸' : '▶';
+  if (!S || !P.blocks.length) return;
+  const here = locate(pos), k = here.k, t = here.t, light = P.blocks[k], nx = P.blocks[k + 1];
+  $('#asapMsg').textContent = asapWanted ? (S.asap || S.rendering ? `Mixing${S.rendering ? ' ' + S.rendering.title : ''}…` : '')
+    : nx && light.playDur - t < 25 ? `${nice(nx.device)} into ${nx.title} starts in ${Math.ceil(light.playDur - t)}s` : (P.playing && P.waitEnd && P.stalled ? 'Waiting for the next mix…' : '');
+  const b = { ...(details.get(light.uid) || { events: [], lyrics: [] }), ...light, dur: light.playDur };
+  const L = libBySlug();
+  const inTransition = b.from && t < b.landsAt;
+  $('#nowTitle').textContent = inTransition ? `${L[b.from]?.title} → ${b.title}` : b.title;
+  $('#nowMeta').textContent = inTransition ? `${nice(b.device)} · landing in ${fmt(b.landsAt - t)}` :
+    `${L[b.song]?.artist || ''} · ${L[b.song]?.bpm} BPM · ${L[b.song]?.camelot} · next transition in ${fmt(b.dur - t)}`;
+  const PH = { build:'Building up', lift:'Lifting', peak:'Peak', release:'Coming down', soft:'Soft pocket', rebuild:'Rebuilding' };
+  const nxp = nx ? { slug: nx.song, device: nx.device } : b.plan, changed = !nx && S.queue.length && b.plan && S.queue[0].slug !== b.plan.slug;
+  $('#flow').textContent = b.phase ? `${PH[b.phase] || b.phase}${nxp && !changed ? ` · next: ${L[nxp.slug]?.title} (${nice(nxp.device)})` : ''}` : '';
+  const sec = [...b.events].reverse().find(e => e.t <= t && ['drop','solo','loop','blend','edit','tease'].includes(e.type));
+  $('#nowSection').style.display = sec ? '' : 'none';
+  if (sec) $('#nowSection').textContent = sec.label.split(':')[0];
+  // lyric line with word highlight
+  const ln = b.lyrics.find(l => t >= l.t - 0.2 && t <= l.end + 0.4);
+  $('#lyric').innerHTML = ln ? ln.words.map(w => `<span class="w ${t >= w.t ? 'on' : ''}">${w.w}</span>`).join(' ') : '';
+  $('#blockProg').style.width = `${100 * t / b.dur}%`;
+  // timeline of this block
+  const tl = $('#timeline');
+  const tk = `${P.session}/${b.uid}/${b.dur}/${b.events.length}`;
+  if (tl.dataset.k !== tk) {
+    tl.dataset.k = tk; tl.innerHTML = '';
+    const rows = [0, 0, 0];
+    b.events.filter(e => e.t < b.dur).forEach(e => {
+      const el = document.createElement('div'); el.className = 'ev';
+      const x = 100 * e.t / b.dur, w = Math.max(0.8, 100 * ((e.end ?? e.t + 1) - e.t) / b.dur);
+      let row = rows.findIndex(r => r <= x); if (row < 0) row = 2; rows[row] = x + w;
+      el.style.cssText = `left:${x}%; width:${w}%; top:${row * 15}px; height:14px; background:${TYPE_COL[e.type] || '#ccc'}`;
+      el.title = e.label; el.textContent = e.label;
+      tl.appendChild(el);
+    });
+    const ph = document.createElement('div'); ph.className = 'ph'; tl.appendChild(ph);
+  }
+  tl.querySelector('.ph').style.left = `${100 * t / b.dur}%`;
+  // upcoming / recent events
+  const near = b.events.filter(e => e.t > t - 6 && e.t < b.dur).slice(0, 7);
+  $('#upcoming').innerHTML = near.map(e => `<div class="evrow ${e.t < t ? 'past' : ''}"><span class="t">${e.t >= t ? 'in ' + Math.ceil(e.t - t) + 's' : 'now'}</span>
+    <span><span class="tag" style="background:${TYPE_COL[e.type] || '#ccc'}">${e.type}</span>${e.label}</span></div>`).join('');
+}
+requestAnimationFrame(frame);
+poll();
+</script>
+</body>
+</html>

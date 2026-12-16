@@ -26,14 +26,14 @@ from dataclasses import dataclass, field
 import numpy as np
 from pedalboard import Delay, Pedalboard, Reverb
 
-from .analyze import DATA, SR
+from .common import DATA, SR
 from .engine import (Grid, Mix, Song, crash, echo_fx, fade, noise_riser, reverse_cymbal, scratch, sub_drop, whoosh)
 
 CAMELOT_OK = {0: 1.0, 1: 0.9}
 
 
 def cue(slug):
-    return json.loads((DATA / "cues" / f"{slug}.json").read_text())
+    return json.loads((DATA / "cues" / f"{slug}.json").read_text(encoding="utf-8"))
 
 
 def camelot_dist(a: str, b: str) -> tuple[int, bool]:
