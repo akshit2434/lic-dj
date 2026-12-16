@@ -22,10 +22,6 @@ LRC_LINE = re.compile(r"^\[(\d+):(\d+(?:\.\d+)?)\](.*)$")
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 GURMUKHI = re.compile(r"[਀-੿]")
 
-# Optional manual overrides when search picks a poor match: slug -> lrclib id
-PREFERRED = {"mundian": 4088355, "tunak": 1029300}
-
-
 def songs() -> dict[str, dict]:
     out = {}
     for line in (DATA / "raw" / "songs.tsv").read_text().splitlines():
@@ -34,21 +30,24 @@ def songs() -> dict[str, dict]:
     return out
 
 
-def fetch_lrc(slug: str, title: str, artist: str, duration: float) -> dict | None:
-    if slug in PREFERRED:
-        return requests.get(f"https://lrclib.net/api/get/{PREFERRED[slug]}", headers=UA, timeout=20).json()
+def fetch_lrc(title: str, artist: str, duration: float, n: int = 3) -> list[dict]:
+    """The n most likely versions of the lyrics, best guess first. main() aligns them all and keeps the one that fits the audio."""
     res = requests.get("https://lrclib.net/api/search", params={"q": f"{title} {artist}"}, headers=UA, timeout=20).json()
     if not res:
         res = requests.get("https://lrclib.net/api/search", params={"q": title}, headers=UA, timeout=20).json()
     synced = [r for r in res if r.get("syncedLyrics") and title.lower().split()[0] in r["trackName"].lower()]
-    if not synced:
-        return None
     # closest duration; small bonus for Latin script (nicer display)
     def cost(r):
         latin = not (DEVANAGARI.search(r["syncedLyrics"]) or GURMUKHI.search(r["syncedLyrics"]))
         return abs((r.get("duration") or 0) - duration) - (3 if latin else 0)
 
-    return sorted(synced, key=cost)[0]
+    out, seen = [], set()
+    for r in sorted(synced, key=cost):
+        k = re.sub(r"[\[\]\d:.\s]", "", r["syncedLyrics"])[:400]
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out[:n]
 
 
 def parse_lrc(text: str) -> list[dict]:
@@ -129,13 +128,26 @@ def main(slugs: list[str]):
         path = DATA / "analysis" / f"{slug}.json"
         doc = json.loads(path.read_text())
         m = meta[slug]
-        lrc = fetch_lrc(slug, m["title"], m["artist"], doc["durationSec"])
-        if not lrc:
+        best = None
+        for cand in fetch_lrc(m["title"], m["artist"], doc["durationSec"]):
+            lines = parse_lrc(cand["syncedLyrics"])
+            if len(lines) < 4:
+                continue
+            try:
+                got = align(slug, lines, model, tokenizer, device)
+            except Exception as e:      # one odd version must not stop the song
+                print(f"{slug}: lrclib {cand['id']} could not be aligned ({type(e).__name__})")
+                continue
+            ok = sum(bool(l.get("ok")) for l in got[0])
+            if best is None or ok * ok / len(lines) > best[0]:
+                best = (ok * ok / len(lines), cand, *got)
+            if ok >= 0.85 * len(lines):
+                break
+        if best is None:
             doc["lyrics"] = {"source": "none", "lines": []}
             print(slug, "no lyrics found")
         else:
-            lines = parse_lrc(lrc["syncedLyrics"])
-            aligned, offset = align(slug, lines, model, tokenizer, device)
+            _, lrc, aligned, offset = best
             ok = sum(1 for l in aligned if l.get("ok"))
             doc["lyrics"] = {
                 "source": "lrclib+ctc-align", "lrclibId": lrc["id"], "lrcDuration": lrc.get("duration"),

@@ -17,10 +17,9 @@ import soundfile as sf
 from scipy.ndimage import median_filter
 from scipy.signal import find_peaks
 
-ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data"
+from .common import DATA, SR
+
 STEMS = ["drums", "bass", "other", "vocals"]
-SR = 44100
 PEAKS_PER_SEC = 40
 
 # Krumhansl-Kessler key profiles

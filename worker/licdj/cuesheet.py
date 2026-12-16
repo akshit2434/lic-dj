@@ -62,6 +62,19 @@ def gemini_label_at(gem, t):
     return None
 
 
+def estimate_mood(slug: str, a: dict, bars: list[dict]) -> dict:
+    """Arousal and valence from the sound alone, for songs nobody has tagged: fast, busy, drum-driven and bright means excited."""
+    def rms(stem):
+        return float(np.sqrt(np.mean(bar_rms(slug, stem, bars) ** 2)))
+    d, v, o = rms("drums"), rms("vocals"), rms("other") + 1e-6
+    y, _ = sf.read(DATA / "stems" / "htdemucs" / slug / "drums.wav", dtype="float32")
+    e = np.abs(y.mean(1))[: len(y) // 441 * 441].reshape(-1, 441).mean(1)
+    hits = float(np.mean(np.diff(e) > 0.35 * np.percentile(e, 95)) * 100)       # drum hits per second
+    x = 0.30 * np.clip((a["tempo"]["bpm"] - 70) / 70, 0, 1) + 0.40 * np.clip(d / (d + v + o) / 0.45, 0, 1) + 0.30 * np.clip(hits / 4.5, 0, 1)
+    val = (0.6 if a["key"]["mode"] == "major" else 0.35) + 0.4 * (x - 0.5)
+    return {"arousal": round(float(0.35 + 0.6 * x), 2), "valence": round(float(val), 2), "estimated": True}
+
+
 def build(slug: str) -> dict:
     a = load_json(DATA / "analysis" / f"{slug}.json")
     ann = load_json(DATA / "annotations" / f"{slug}.json")
@@ -177,6 +190,8 @@ def build(slug: str) -> dict:
             continue
         bar = int(np.searchsorted([b["start"] for b in bars], ln["start"], side="right") - 1)
         sw = (ln.get("ann") or {}).get("stutterWords") or []
+        if not ln.get("ann"):       # no tags: the longest-held words are the ones people sing along to
+            sw = [w["roman"] for w in sorted(ln["words"], key=lambda w: w["start"] - w["end"])[:2] if w["end"] - w["start"] >= 0.25 and len(w["roman"]) >= 3]
         words = [w for w in ln["words"] if w["roman"] in sw] or ([ln["words"][0]] if ln["_hook"] or ln["_callout"] else [])
         if not words:
             continue
@@ -188,7 +203,19 @@ def build(slug: str) -> dict:
     mood = {"valence": song_mood.get("valence", gem.get("valence") if gem else None),
             "arousal": song_mood.get("arousal", gem.get("arousal") if gem else None),
             "labels": song_mood.get("labels") or (gem or {}).get("mood"), "summary": song_mood.get("summary")}
+    if mood["arousal"] is None:
+        mood = {**estimate_mood(slug, a, bars), "labels": mood["labels"] or [], "summary": mood["summary"]}
+    ibi = np.diff(a["beats"])
+    steady = float(np.mean(np.abs(ibi - np.median(ibi)) < 0.07 * np.median(ibi)))     # good songs: 0.92 and up, unmixable ones: under 0.7
+    problem = None
+    if len(bars) < 40:
+        problem = "too short to mix"
+    elif steady < 0.8:
+        problem = "no steady beat found"
+    elif not any(p["energy"] >= 0.5 and p["startBar"] >= 8 for p in phrases):
+        problem = "no section loud enough to land on"
     return {
+        "problem": problem,
         "slug": slug, "title": a.get("meta", {}).get("title", slug), "bpm": a["tempo"]["bpm"], "key": a["key"],
         "lufs": a["loudness"]["integratedLufs"], "mood": mood, "phraseOffset": off,
         "phrases": phrases, "entries": sorted(entries, key=lambda x: -x["score"]), "exits": exits, "loops": loops,
