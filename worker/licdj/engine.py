@@ -584,28 +584,6 @@ def reverse_cymbal(seconds: float, gain: float = 0.3) -> np.ndarray:
     return crash(seconds, gain=gain)[::-1].copy()
 
 
-def scratch(src: np.ndarray, beat: float, pattern=("fwd", "back", "fwd", "back"), gain: float = 0.9) -> np.ndarray:
-    """Baby-scratch a short source slice: each stroke is half a beat, playback rate follows a smooth hand motion."""
-    seg = src[: int(0.25 * SR)]
-    out = []
-    for stroke in pattern:
-        n = int(beat / 2 * SR)
-        t = np.linspace(0, 1, n)
-        vel = np.sin(t * np.pi)  # hand accelerates then stops
-        pos = np.cumsum(vel)
-        pos = pos / pos[-1] * (len(seg) - 2)
-        if stroke == "back":
-            pos = pos[::-1]
-        i = pos.astype(int)
-        fr = (pos - i)[:, None]
-        s = seg[i] * (1 - fr) + seg[i + 1] * fr
-        s = s * (0.3 + 0.7 * vel)[:, None]
-        out.append(s)
-    y = np.concatenate(out).astype(np.float32)
-    y = sosfilt(butter(2, 250, btype="highpass", fs=SR, output="sos"), y, axis=0)
-    return (y / (np.abs(y).max() + 1e-9) * gain).astype(np.float32)
-
-
 def envelope(n: int, points: list[tuple[float, float]], total: float) -> np.ndarray:
     """Piecewise-linear gain envelope; points are (fraction 0..1 of `total`, gain)."""
     xs = np.array([p[0] for p in points]) * n
@@ -751,73 +729,6 @@ def pitch_riser_loop(seg: np.ndarray, repeats: int, semis_total: float = 3.0) ->
         st = semis_total * r / max(repeats - 1, 1)
         out.append(seg if abs(st) < 0.05 else prb.pitch_shift(seg, SR, st, rbargs={"--formant": ""}).astype(np.float32))
     return out
-
-
-# ----------------------------------------------------------------------------- scratch styles
-SCRATCH_STYLES = ("baby", "chirp", "transformer", "tear", "flare", "scribble", "release", "crab")
-
-
-def scratch_style(src: np.ndarray, beat: float, style: str = "baby", n_strokes: int = 8, stroke_beats: float = 0.5,
-                  gain: float = 0.9, grab: float = 0.28) -> np.ndarray:
-    """Turntablist scratch on the first `grab` seconds of src.
-
-    Each stroke lasts stroke_beats; odd strokes pull the record back. Styles shape the hand (position curve)
-    and the crossfader (gate):
-      baby        plain forward/back strokes, fader open
-      chirp       fader snaps shut at the end of every forward stroke, back strokes silent
-      transformer fader chops on/off at 1/16 notes over baby strokes
-      tear        forward stroke split in two pushes (a hitch in the middle)
-      flare       fader clicks off twice inside every stroke
-      scribble    tight fast wiggle of the record over a slow push
-      crab        four fingers roll the fader inside every stroke: a fast burst of clicks
-      release     forward strokes let the sample play out at normal speed, quick pull-backs
-    """
-    seg = src[: int(grab * SR)]
-    if len(seg) < 64:
-        return np.zeros((int(n_strokes * stroke_beats * beat * SR), 2), np.float32)
-    L = len(seg) - 2
-    out = []
-    for k in range(n_strokes):
-        n = int(stroke_beats * beat * SR)
-        t = np.linspace(0, 1, n)
-        back = k % 2 == 1
-        if style == "tear":
-            vel = np.where(t < 0.5, np.sin(t * 2 * np.pi), 0.8 * np.sin((t - 0.5) * 2 * np.pi)) ** 2 + 1e-4
-        elif style == "release" and not back:
-            vel = np.ones(n)
-        elif style == "release":
-            vel = np.sin(t * np.pi) ** 2 + 1e-4
-            vel[: n // 2] = 0
-            vel += 1e-4
-        else:
-            vel = np.sin(t * np.pi) + 1e-4
-        pos = np.cumsum(vel)
-        span = L if style != "release" or back else min(L, n - 1)
-        pos = pos / pos[-1] * span
-        if style == "scribble":
-            pos = np.clip(pos * 0.6 + 0.012 * SR * np.sin(2 * np.pi * 28 * t * stroke_beats * beat), 0, L - 1)
-        if back:
-            pos = pos[::-1]
-        i = np.clip(pos.astype(int), 0, L - 1)
-        fr = (pos - i)[:, None]
-        s = seg[i] * (1 - fr) + seg[i + 1] * fr
-        speed = np.abs(np.gradient(pos))
-        s = s * np.clip(0.25 + 0.75 * speed / (speed.max() + 1e-9), 0, 1)[:, None]
-        gate = np.ones(n)
-        if style == "chirp":
-            gate = (t < 0.6).astype(float) if not back else np.zeros(n)
-        elif style == "transformer":
-            sixteenth = 0.25 * beat * SR
-            gate = ((np.arange(n) // max(1, int(sixteenth / 2))) % 2 == 0).astype(float)
-        elif style == "flare":
-            gate = ~(((t > 0.3) & (t < 0.36)) | ((t > 0.63) & (t < 0.69)))
-        elif style == "crab":
-            gate = ((t * 4) % 1) < 0.62
-        g_s = np.convolve(gate.astype(float), np.ones(64) / 64, mode="same")  # de-click the fader
-        out.append(s * g_s[:, None])
-    y = np.concatenate(out).astype(np.float32)
-    y = sosfilt(butter(2, 200, btype="highpass", fs=SR, output="sos"), y, axis=0)
-    return (y / (np.abs(y).max() + 1e-9) * gain).astype(np.float32)
 
 
 # ----------------------------------------------------------------------------- melt: a loop that speeds up until it is a note

@@ -27,7 +27,8 @@ import numpy as np
 from pedalboard import Delay, Pedalboard, Reverb
 
 from .common import DATA, SR
-from .engine import (Grid, Mix, Song, crash, echo_fx, fade, noise_riser, reverse_cymbal, scratch, sub_drop, whoosh)
+from .engine import (Grid, Mix, Song, crash, echo_fx, fade, noise_riser, reverse_cymbal, sub_drop, whoosh)
+from .scratch import cut_sample, scratch
 
 CAMELOT_OK = {0: 1.0, 1: 0.9}
 
@@ -341,8 +342,8 @@ class Executor:
             pat = [1, 1, .5, .5] if rng.random() < 0.6 else [2, .5, .5, .5, .5]
             mix.stutter(sA, w, g, self.B(mb), pat, stems=("vocals",), gain=1.1, label=f"STUTTER '{w['roman']}' (from the line just heard)")
         else:
-            src = sA.audio(None)[int(sA.a["bars"][loop_src]["start"] * SR):]
-            sc = scratch(src, g.beat_len(self.B(mb)))
+            smp = cut_sample(sA.audio(None), sA.a["bars"][loop_src]["start"], rng, breath=0.25)
+            sc = scratch(smp, g.beat_len(self.B(mb)), "baby", rng)
             mix.add(sc * sA.gain, g[self.B(mb)])
             mix.event(g[self.B(mb)], "stutter", "SCRATCH", end=g[self.B(mb + 1)], slug=p.slug)
         mix.add(noise_riser(g[self.B(m_exit + ov)] - g[self.B(m_exit + half)], gain=0.2), g[self.B(m_exit + half)])

@@ -20,7 +20,7 @@ PY_ZIP = "python-3.11.9-embed-amd64.zip"                    # python.org/ftp/pyt
 RB_ZIP = "rubberband-4.0.0-gpl-executable-windows.zip"      # breakfastquay.com/files/releases/
 DEPS = ["numpy==1.26.4", "scipy==1.17.1", "soundfile==0.14.0", "pedalboard==0.9.26", "pyrubberband==0.4.0"]
 MSVC = "msvc-runtime==14.44.35112"                           # Microsoft's C++ runtime; pedalboard needs msvcp140.dll
-MODULES = ["__init__", "common", "engine", "planner", "flow", "dj", "live"]
+MODULES = ["__init__", "common", "engine", "scratch", "planner", "flow", "dj", "live"]
 
 
 def flac(job):

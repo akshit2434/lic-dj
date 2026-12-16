@@ -41,10 +41,11 @@ import numpy as np
 from pedalboard import Delay, Pedalboard, Reverb
 
 from .common import DATA, SR
-from .engine import (MELT_CURVES, SCRATCH_STYLES, Grid, Mix, Song, _at, apply_fx, boom, crash, drum_layer, fade, fill, kick, melt,
-                     noise_riser, reverse_cymbal, reverse_swell, scratch, scratch_style, short_rms, spinback, sub_drop, sweep_filter, whoosh)
+from .engine import (MELT_CURVES, Grid, Mix, Song, _at, apply_fx, boom, crash, drum_layer, fade, fill, kick, melt,
+                     noise_riser, reverse_cymbal, reverse_swell, short_rms, spinback, sub_drop, sweep_filter, whoosh)
 from .flow import IMPACT, Flow, heat
 from .planner import cue, key_score, tempo_ratio
+from .scratch import PHRASES, best_syllable, cut_sample, scratch
 
 OVERLAP = {"loop_vocal": 8, "loop_tease": 8, "vocal_first": 8, "beat_bridge": 8, "long_tease": 16}
 CUT = {"scratch_vocal", "rewind", "echo_cut"}
@@ -854,14 +855,9 @@ class Set:
             elif mv == "speed_up":
                 self.speed_up(leg, src + n, t_end, sb_tail)
             elif mv == "scratch_fill":
-                ln = hook_line(c, src + n - 2, src + n)
                 mix.place(s, sb_tail, 4, g, t_end - 4, stems=["drums", "bass"], fade_in=0.08, label=f"{c['title']} (beat under the scratch)", lyrics=False)
-                w = s.refine_onset(dict(ln["words"][0]))
-                st = SCRATCH_STYLES[int(self.rng.integers(len(SCRATCH_STYLES)))]
-                sc = scratch_style(s.audio(["vocals"])[int(w["start"] * SR):], g.beat_len(t_end - 4), st, n_strokes=8, stroke_beats=0.5)
-                mix.add(sc * s.gain, g[t_end - 4])
+                self.scratch(leg.slug, src + n, t_end - 4)
                 mix.add(crash(gain=0.14), g[t_end])
-                mix.event(g[t_end - 4], "stutter", f"SCRATCH ({st}) '{w['roman']}'", end=g[t_end], slug=leg.slug)
             elif mv == "hook_stutter":
                 ln = hook_line(c, src + n - 2, src + n)
                 mix.place(s, sb_tail, 4, g, t_end - 4, stems=["drums", "bass", "other"], fade_in=0.08, label=f"{c['title']} (vocals to stutter)", lyrics=False)
@@ -1046,9 +1042,7 @@ class Set:
             w = sA.refine_onset(dict(ln["words"][0]))
             mix.stutter(sA, w, g, B(m + 7), [1, 1, 0.5, 0.5] + [0.25] * 4, stems=("vocals",), gain=1.1, label=f"STUTTER '{w['roman']}' (line just heard)")
         else:
-            src = sA.audio(None)[int(sA.a["bars"][loop_src]["start"] * SR):]
-            mix.add(scratch(src, g.beat_len(B(m + 7))) * sA.gain, g[B(m + 7)])
-            mix.event(g[B(m + 7)], "stutter", "SCRATCH", end=g[B(m + 8)], slug=a.slug)
+            self.scratch(a.slug, a.exit, B(m + 7))
         sb = self.sbeat(b.slug, b.pay - 4)
         mix.place(sB, sb, 16, g, B(m + 4), stems=["other"], env=[(0, 0.55), (16, 1)], label=f"{cB['title']} riff tease", lyrics=False)
         self.beats_only(b.slug, b.pay - 4, 4, B(m + 4), hp=(2500, 150), env=((0, 0.4), (1, 0.9)), label=f"{cB['title']} drums tease (HPF)")
@@ -1140,6 +1134,26 @@ class Set:
         self.payoff(m + 16, b.slug, gap=True, bars=4)
         mix.add(boom(tonic_hz(cB, 32.7), 2.0, 0.6), g[B(m + 16)])
 
+    def scratch(self, slug, bar, at_beat, phrase=None, post=False, into=""):
+        """One bar of scratching the syllable that cuts best among the lines just sung before source bar `bar`. Dry: it stops dead."""
+        mix, g, s, c = self.mix, self.g, self.songs[slug], self.cues[slug]
+        lines = [l for l in c["loops"] if bar - 8 <= l["bar"] < bar]
+        ln = lines or [l for l in [first_hook(c)] if l]
+        if ln:
+            w = best_syllable(s, [w for l in ln for w in l["words"]])
+            smp, name = cut_sample(s.audio(["vocals"]), w["start"], self.rng), f"'{w['roman']}'"
+        else:       # nothing sung: a hit of the beat is the sample
+            smp, name = cut_sample(s.audio(None), s.beats[full_beat(s, bar - 1)] - 0.005, self.rng, breath=0.25), "the beat"
+        if phrase is None:
+            names = [p for p in PHRASES if p != "crab_build" and p != getattr(self, "last_scratch", None)]
+            phrase = self.last_scratch = names[int(self.rng.integers(len(names)))]
+        y = scratch(smp, (g[at_beat + 4] - g[at_beat]) / 4, phrase, self.rng)
+        i = int(s.beats[self.sbeat(slug, max(0, bar - 4))] * SR)
+        ref = np.sqrt(np.mean(s.audio(None)[i: i + 6 * SR] ** 2)) * s.gain
+        y *= min(2.0, 1.15 * ref / (np.percentile(short_rms(y), 90) + 1e-6))       # on top of the beat, not over it
+        (mix.add_post if post else mix.add)(y, g[at_beat])
+        mix.event(g[at_beat], "stutter", f"SCRATCH ({phrase.replace('_', ' ')}) {name}{into}", end=g[at_beat + 4], slug=slug)
+
     def scratch_vocal(self, a, b):
         """A's word gets scratched, B's line comes in a cappella (with a swell), beat drops."""
         mix, g = self.mix, self.g
@@ -1147,26 +1161,27 @@ class Set:
         m = self.m[a.slug]["exit"]
         ka = self.sbeat(a.slug, a.exit)
         mix.place(sA, ka, 4, g, B(m), label=f"{cA['title']}")
-        mix.place(sA, ka + 4, 4, g, B(m + 1), stems=["drums"], lyrics=False, fade_out=0.5, label=f"{cA['title']} drums")
-        ln = hook_line(cA, a.exit - 4, a.exit)
-        t_src = sA.refine_onset(dict(ln["words"][0]))["start"] if ln else sA.beats[ka]
-        st = SCRATCH_STYLES[int(self.rng.integers(len(SCRATCH_STYLES)))]
-        sc = scratch_style(sA.audio(["vocals"] if ln else None)[int(t_src * SR):], g.beat_len(B(m + 1)), st, n_strokes=8, stroke_beats=0.5)
-        sc = apply_fx(sc, Pedalboard([Delay(delay_seconds=g.beat_len(B(m + 1)) / 2, feedback=0.35, mix=0.35),
-                                      Reverb(room_size=0.8, wet_level=0.45, dry_level=0.9)]), tail_s=2.5)
-        mix.add(sc * sA.gain, g[B(m + 1)])
-        mix.event(g[B(m + 1)], "stutter", f"SCRATCH ({st}) '{ln['roman'].split()[0] if ln else 'beat'}'", end=g[B(m + 2)], slug=a.slug)
+        mix.place(sA, ka + 4, 4, g, B(m + 1), stems=["drums"], lyrics=False, fade_out=0.03, label=f"{cA['title']} drums")
+        self.scratch(a.slug, a.exit, B(m + 1))
         lead = b.pay - b.enter
-        drum_layer(mix, g, B(m + 2), lead, self.style_for(b.slug), level=0.4, fade_bars=0, label="DJ DRUMS, light, so the a cappella never hangs in nothing")
+        drum_layer(mix, g, B(m + 2), lead, self.style_for(b.slug), level=0.65, fade_bars=0, label="DJ DRUMS, light, so the a cappella never hangs in nothing")
         got = self.vocal_in(b, m + 2 + lead, lead, 0, gain=1.1, label=f"{cB['title']} a cappella")
         if got is None:
-            mix.place(sB, self.sbeat(b.slug, b.enter), B(lead), g, B(m + 2), hp=(1500, 100), label=f"{cB['title']} build (filtered)")
+            mix.place(sB, self.sbeat(b.slug, b.enter), B(lead), g, B(m + 2), stems=["vocals", "bass", "other"], hp=(700, 100), label=f"{cB['title']} build (filtered)")
         else:
             mix.place(sB, self.sbeat(b.slug, b.enter), B(lead), g, B(m + 2), stems=["other"], hp=(1500, 300), gain=0.85, fade_in=0.5, lyrics=False, label=f"{cB['title']} music hint")
-            if lead > 2:
-                mix.place(sB, self.sbeat(b.slug, b.pay - 2), 8, g, B(m + lead), stems=["drums"], hp=(3000, 200), env=[(0, 0.2), (8, 0.8)], lyrics=False,
-                          label=f"{cB['title']} drums opening")
             self.riser(b.slug, g[B(m + lead)], g[B(m + 2 + lead)], 0.14)
+        # the scratch stops dead, so a real beat has to be there the moment it does
+        d = sB.audio(["drums"])
+        level = lambda bar, n: float(np.percentile(short_rms(d[int(sB.beats[self.sbeat(b.slug, bar)] * SR): int(sB.beats[self.sbeat(b.slug, bar) + 4 * n] * SR)]), 30))
+        lab = f"{cB['title']} drums under the line"
+        if level(b.enter, 1) > 0.4 * level(b.pay, 2):
+            self.beats_only(b.slug, b.enter, lead, B(m + 2), hp=(200, 100), env=((0, 0.75), (1, 0.95)), label=lab)
+        else:       # few or no drums there yet: borrow the ones from its drop, thinned out so the drop still lands
+            for k in range(0, lead, 2):
+                n = min(2, lead - k)
+                mix.place(sB, self.sbeat(b.slug, b.pay), 4 * n, g, B(m + 2 + k), stems=["drums"], hp=(200, 150), gain=0.7 + 0.15 * k / lead,
+                          lyrics=False, label=lab)
         mix.event(g[B(m + 2)], "blend", f"SCRATCH + VOCAL: {cB['title']}'s line comes in a cappella", end=g[B(m + 2 + lead)], slug=b.slug)
         self.payoff(m + 2 + lead, b.slug)
 
@@ -1363,7 +1378,7 @@ class Set:
                               lyrics=False, label="muffled loop")
                     mix.add(kick(0.3, f0=110, f1=42, decay=0.4), g[B(m + k)])
         t_note, t_end, name = self.lay_melt(a.slug, sp["src"], a.exit, B(m), steps, note_b, f, sp["path"], sp["climb"],
-                                            0.75 if sp["bed"] == "loud" else 0.85, wet=0.12 if sp["src"] == "mix" else 0.3, drop=(b.slug, b.pay))
+                                            0.75 if sp["bed"] == "loud" else 0.85, wet=0.0 if dev == "crab_drop" else 0.12 if sp["src"] == "mix" else 0.3, drop=(b.slug, b.pay))
         mix.add(noise_riser(g[p_pay] - g[B(m)], gain=0.22 if sp["bed"] == "loud" else 0.16), g[B(m)])
         how = {"up": "climbs", "down": "dives into the bass", "hold": "holds"}[sp["path"]]
         mix.event(g[B(m)], "solo", f"SPEED UP ({sp['curve']}): {name} repeats faster and faster", end=t_note, slug=a.slug)
@@ -1375,14 +1390,7 @@ class Set:
             mix.place(self.songs[b.slug], self.sbeat(b.slug, b.pay), 4, g, p_pay - 4, stems=["drums", "other"], hp=(2500, 300),
                       env=[(0, 0.6), (4, 1.0)], lyrics=False, label=f"{cB['title']} opening up")
         if dev == "crab_drop":
-            fill(mix, g, p_pay, "snare", n_beats=4)
-            y, anchor, _, nm = self.melt_source(a.slug, "word", a.exit)
-            beat = g.beat_len(p_pay - 1)
-            first = scratch_style(y[anchor:], beat, "crab", n_strokes=4, stroke_beats=0.5)
-            second = scratch_style(y[anchor:], beat, ["crab", "scribble", "transformer"][int(rng.integers(3))], n_strokes=6, stroke_beats=0.25)
-            for sc, at in ((first, 0.0), (second, 2.0)):
-                mix.add_post(sc * 0.9, _at(g, p_pay - 4 + at))
-            mix.event(g[p_pay - 4], "stutter", f"CRAB SCRATCH {nm} into the drop", end=t_pay, slug=a.slug)
+            self.scratch(a.slug, a.exit, p_pay - 4, phrase="crab_build", post=True, into=" into the drop")
         elif dev == "fake_drop":    # everyone expects it here... B's voice instead, winds up again, and then it lands
             kind = "word" if first_hook(cB) else "mix"
             _, _, nm = self.lay_melt(b.slug, kind, b.pay + 8, p_tail + 4, [1, 0.5, 0.5, 0.25, 0.25] + [0.125] * 4, 1.0, f, "up", 5, 0.8, post=True)
