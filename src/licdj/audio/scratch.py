@@ -12,7 +12,7 @@ Turntablist Transcription Method guide, and both were checked against spectrogra
 import numpy as np
 from scipy.signal import bilinear, butter, lfilter, resample_poly, sosfilt, sosfiltfilt
 
-from .engine import SR
+from ..paths import SR
 
 OS = 2                  # the sample is read at twice the rate, then filtered down: fast strokes stay clean
 HAND_S = 0.024          # nothing the hand does is sharper than this

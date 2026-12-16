@@ -13,7 +13,8 @@ from __future__ import annotations
 import copy
 import math
 
-from .planner import key_score, tempo_ratio
+from .catalog import BIG_HIT, IMPACT
+from ..theory import key_score, tempo_ratio
 
 #         name        arousal  impact  seconds a song stays
 WAVE = (("build",     0.80,    2.0,    (50, 62)),
@@ -26,11 +27,7 @@ WAVE = (("build",     0.80,    2.0,    (50, 62)),
         ("soft",      0.48,    1.0,    (60, 78)),
         ("rebuild",   0.76,    2.2,    (50, 62)))
 
-# how hard a transition hits, 1 (you hardly notice it) to 5 (everything stops for it)
-IMPACT = {"medley": 1.6, "dissolve": 1.0, "vocal_first": 1.8, "beat_bridge": 2.0, "loop_vocal": 2.6, "echo_cut": 2.6, "loop_tease": 3.0,
-          "scratch_vocal": 3.2, "long_tease": 4.0, "word_loop": 4.0, "rewind": 4.2, "dj_solo": 4.3, "word_spiral": 4.7, "beat_melt": 4.8,
-          "dive_bomb": 4.9, "crab_drop": 5.0, "fake_drop": 5.0}
-BIG_HIT = 3.9
+
 LOW, HIGH = 0.45, 0.97      # span of the wave
 
 
