@@ -1,0 +1,42 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  player:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - run: uv run ruff check
+      # the way people start it
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: dj.bat doctor
+      - if: runner.os != 'Windows'
+        run: ./dj doctor
+
+  adding-songs:
+    # that everything `dj add` needs installs and loads on a new computer (nothing is downloaded or processed)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --extra ingest
+      - run: uv run --extra ingest python -c "import deno, yt_dlp, demucs.api, beat_this.inference, transformers, uroman, licdj.ingest.analyze, licdj.ingest.lyrics, licdj.ingest.onsets; from licdj.ingest.audio import ffmpeg; from licdj.ingest.models import device; print(device(), ffmpeg(), deno.find_deno_bin())"

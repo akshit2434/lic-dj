@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LICDJ</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%2314141c'/><circle cx='16' cy='16' r='6' fill='%23ff3d7f'/><circle cx='16' cy='16' r='1.5' fill='%2314141c'/></svg>">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>LIC<b>DJ</b></h1>
+  <p class="status" id="status" role="status"></p>
+  <button id="restartBtn" hidden>New set…</button>
+</header>
+
+<div class="notice" id="otherWindow" hidden>
+  <span>This set is being played from another window. You can look, but not change anything here.</span>
+  <button class="primary" id="takeOver">Control it from here</button>
+</div>
+<div class="notice bad" id="offline" hidden>The player isn't answering. Is its window still open? Start LICDJ again and this page reconnects by itself.</div>
+
+<main>
+  <section class="panel" id="welcome" hidden>
+    <h2 class="big">Ready when you are</h2>
+    <p id="welcomeText"></p>
+    <form id="startForm">
+      <label>First song <select id="firstSong"><option value="">Surprise me</option></select></label>
+      <button class="primary large" id="startBtn">Start the set</button>
+      <details><summary>Options</summary>
+        <label>Seed <input id="seed" type="number" value="7" min="0" step="1"></label>
+        <p class="hint">The same seed with the same choices gives the same set.</p>
+      </details>
+    </form>
+  </section>
+
+  <section class="panel" id="deck" hidden>
+    <div id="transport">
+      <button class="ctl" id="prevBtn" title="Start of this song, or the one before" aria-label="Previous">⏮</button>
+      <button class="ctl play" id="playBtn" title="Play / pause (space)" aria-label="Play or pause">▶</button>
+      <button class="ctl" id="nextBtn" title="Jump to the next transition" aria-label="Next">⏭</button>
+      <span id="clock"></span>
+      <span class="grow"></span>
+      <span id="nowMsg" role="status"></span>
+      <select id="nowDevice" aria-label="Transition to use for Transition now"><option value="">Any transition</option></select>
+      <button class="primary" id="nowBtn" title="Mix into the next song from the next possible bar (T)">⚡ Transition now</button>
+    </div>
+    <div id="scrub" role="slider" tabindex="0" aria-label="Position in the set" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+    <p class="hint">Drag or scroll on the bar to move through the set (← → = 5 seconds). Striped parts are transitions.</p>
+  </section>
+
+  <section class="panel" id="now" hidden>
+    <h2>Now playing</h2>
+    <div class="title" id="title"></div>
+    <div class="meta" id="meta"></div>
+    <div class="flow" id="flow"></div>
+    <div id="lyric" aria-live="off"></div>
+    <div id="timeline" title="What the DJ does in this part. Click to jump."></div>
+    <div id="events"></div>
+  </section>
+
+  <section class="panel" id="next" hidden>
+    <h2>Up next</h2>
+    <div class="lock"><span id="lockText"></span><button id="lockBtn" title="Mix the next song now, but leave the transition where it is planned">Lock in now</button></div>
+    <div id="queue"></div>
+    <p class="hint">The set never ends: whenever the queue is empty, the DJ picks. With two songs queued it may tease the second one early.</p>
+    <h2>Played</h2>
+    <div id="history"></div>
+  </section>
+
+  <section class="panel" id="libraryPanel">
+    <div class="row">
+      <h2>Songs</h2>
+      <input id="filter" type="search" placeholder="Title, artist, mood, bpm…" aria-label="Filter songs">
+      <select id="sort" aria-label="Sort songs"><option value="title">By title</option><option value="fit">Best fit first</option><option value="bpm">By tempo</option><option value="energy">By energy</option></select>
+      <span class="grow"></span>
+      <button id="addBtn">+ Add songs</button>
+    </div>
+    <form id="addForm" hidden>
+      <label for="addNames">One song per line, as <b>Song - Artist</b></label>
+      <textarea id="addNames" rows="3" placeholder="Ghungroo - Arijit Singh&#10;Saturday Saturday - Badshah"></textarea>
+      <div class="row"><button class="primary">Add</button><span class="hint">Takes a few minutes per song while the music keeps playing. The very first time it also installs its tools (about 2 GB).</span></div>
+    </form>
+    <div id="adding" role="status"></div>
+    <div id="library"></div>
+  </section>
+</main>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h2 class="big">Start a new set?</h2>
+    <p>The set that is playing stops and its queue is cleared.</p>
+    <div class="row">
+      <label>First song <select id="restartSong"><option value="">Surprise me</option></select></label>
+      <label>Seed <input id="restartSeed" type="number" min="0" step="1"></label>
+    </div>
+    <div class="row end"><button value="no">Keep playing</button><button class="primary" value="yes">Start a new set</button></div>
+  </form>
+</dialog>
+</body>
+</html>

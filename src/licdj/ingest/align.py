@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 import numpy as np
 
@@ -17,11 +18,10 @@ def letters(word: str, lang: str) -> str:
     return re.sub(r"[^a-z']", "", _romanizer().romanize_string(word.replace("’", "'"), lcode=lang).lower())
 
 
-def _romanizer(_cache=[]):
-    if not _cache:
-        from uroman import Uroman
-        _cache.append(Uroman())
-    return _cache[0]
+@lru_cache
+def _romanizer():
+    from uroman import Uroman
+    return Uroman()
 
 
 def emissions(voice: np.ndarray, sr: int) -> np.ndarray:

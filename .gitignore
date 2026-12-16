@@ -1,8 +1,14 @@
-node_modules/
-.next/
+# your songs: they never go into git. `dj export` packs them for another computer
+/music/*
+!/music/README.md
+*.zip
+
 .venv/
 __pycache__/
-data/
 *.pyc
+.pytest_cache/
+.ruff_cache/
 .DS_Store
 dist/
+data/
+.claude/settings.local.json

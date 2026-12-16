@@ -7,9 +7,9 @@ from pedalboard import Delay, Pedalboard, Reverb
 from ..audio.drums import drum_layer
 from ..audio.dsp import apply_fx, fade, sweep_filter
 from ..audio.fx import boom, crash, noise_riser, reverse_cymbal
-from .listen import B, best_loop, drums_at, first_hook, full_beat, glue, holes, hook_line, punjabi, tonic_hz
 from ..paths import SR
 from ..theory import key_score
+from .listen import B, best_loop, drums_at, first_hook, full_beat, glue, holes, hook_line, punjabi, tonic_hz
 
 
 class Blends:

@@ -20,8 +20,8 @@ Transition devices (overlap = both songs share a beat grid; cut = free time betw
 from __future__ import annotations
 
 from ..audio.melt import MELT_CURVES
-from .listen import first_hook
 from ..theory import key_score, tempo_ratio
+from .listen import first_hook
 
 OVERLAP = {"loop_vocal": 8, "loop_tease": 8, "vocal_first": 8, "beat_bridge": 8, "long_tease": 16}
 

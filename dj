@@ -1,0 +1,13 @@
+#!/bin/sh
+# LICDJ on Mac and Linux.  ./dj = start the player,  ./dj help = everything else.
+here=$(cd "$(dirname "$0")" && pwd)
+PATH="$PATH:$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin"
+if ! command -v uv >/dev/null 2>&1; then
+  echo "First start: installing uv, which takes care of Python and everything else (https://docs.astral.sh/uv)."
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh || { echo "That didn't work. Are you online?"; exit 1; }
+fi
+[ "$1" = help ] && { shift; set -- --help; }
+case "$1" in
+  add|redo) exec uv run --project "$here" --extra ingest python -m licdj "$@" ;;
+  *)        exec uv run --project "$here" python -m licdj "$@" ;;
+esac

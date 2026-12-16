@@ -9,12 +9,11 @@ from ..audio.dsp import apply_fx, fade, short_rms
 from ..audio.fx import boom, crash, noise_riser, reverse_cymbal
 from ..audio.melt import MELT_CURVES, melt
 from ..audio.scratch import best_syllable
-from .catalog import SOLO_BARS
-from .listen import B, best_loop, first_hook, full_beat, hook_line, strong_word, tonic_hz
 from ..grid import _at
 from ..paths import SR
 from ..theory import tempo_ratio
-
+from .catalog import SOLO_BARS
+from .listen import B, best_loop, first_hook, full_beat, hook_line, strong_word, tonic_hz
 
 # how a word loop says its word: (what it sounds like: whole, half, quarter; note lengths in beats)
 WORD_LOOPS = (("{w}... {w}... {h}-{h}-{q}-{q}", [2, 2, 1, 1, 1, 1] + [0.5] * 8 + [1, 1]),

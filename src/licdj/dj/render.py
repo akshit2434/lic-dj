@@ -5,6 +5,10 @@ import numpy as np
 
 from ..audio.drums import drum_layer, fill
 from ..audio.fx import crash, noise_riser, reverse_cymbal, reverse_swell, sub_drop
+from ..grid import Grid
+from ..mix import Mix
+from ..paths import SR
+from ..song import Song
 from .bigs import BigMoments
 from .blends import Blends
 from .body import SongBody
@@ -13,10 +17,6 @@ from .cuts import Cuts
 from .flow import heat
 from .listen import B, best_loop, drums_at, holes, line_head, phrase_at, punjabi
 from .plan import melt_tail_bars, roll_melt
-from ..grid import Grid
-from ..mix import Mix
-from ..paths import SR
-from ..song import Song
 
 
 class SetRenderer(SongBody, Blends, Cuts, BigMoments):

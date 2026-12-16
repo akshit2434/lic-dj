@@ -13,8 +13,8 @@ from __future__ import annotations
 import copy
 import math
 
-from .catalog import BIG_HIT, IMPACT
 from ..theory import key_score, tempo_ratio
+from .catalog import BIG_HIT, IMPACT
 
 #         name        arousal  impact  seconds a song stays
 WAVE = (("build",     0.80,    2.0,    (50, 62)),

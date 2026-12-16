@@ -8,8 +8,8 @@ from ..audio.drums import drum_layer
 from ..audio.dsp import apply_fx, short_rms
 from ..audio.fx import crash, spinback, whoosh
 from ..audio.scratch import PHRASES, best_syllable, cut_sample, scratch
-from .listen import B, first_hook, full_beat, hook_line, phrase_at
 from ..paths import SR
+from .listen import B, first_hook, full_beat, hook_line, phrase_at
 
 
 class Cuts:

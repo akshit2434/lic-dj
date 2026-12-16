@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .dsp import fade, short_rms
 from ..paths import SR
+from .dsp import fade, short_rms
 
 
 def _halving(bars):

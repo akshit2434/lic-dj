@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from .dsp import _bp, _hp
 from ..grid import _at
 from ..paths import SR
+from .dsp import _bp, _hp
 
 
 def kick(gain: float = 0.55, f0: float = 150, f1: float = 48, decay: float = 0.32) -> np.ndarray:

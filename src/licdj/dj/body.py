@@ -6,8 +6,8 @@ from pedalboard import Delay, Pedalboard, Reverb
 from ..audio.drums import drum_layer, fill
 from ..audio.dsp import apply_fx, fade
 from ..audio.fx import boom, crash, noise_riser, reverse_cymbal, sub_drop
-from .listen import B, first_hook, full_beat, holes, hook_line, phrase_at, tonic_hz
 from ..paths import SR
+from .listen import B, first_hook, full_beat, holes, hook_line, phrase_at, tonic_hz
 
 
 class SongBody:

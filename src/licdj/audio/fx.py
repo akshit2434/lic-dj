@@ -5,8 +5,8 @@ import numpy as np
 from pedalboard import Pedalboard, Reverb
 from scipy.signal import butter, sosfilt
 
-from .dsp import _hp, fade, sweep_filter
 from ..paths import SR
+from .dsp import _hp, fade, sweep_filter
 
 
 def noise_riser(seconds: float, gain: float = 0.25) -> np.ndarray:

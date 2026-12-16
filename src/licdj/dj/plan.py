@@ -7,12 +7,24 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..theory import key_score, tempo_ratio
 from .catalog import BIG, IMPACT, MELT, OVERLAP, SING_OVER, WORDY
 from .flow import heat
 from .listen import (
-    bar_s, drums_at, first_hook, holes, hook_line, instr_ok, is_hit, lead_in, line_head, lines_ok, medley_bars, phrase_at, sung,
+    bar_s,
+    drums_at,
+    first_hook,
+    holes,
+    hook_line,
+    instr_ok,
+    is_hit,
+    lead_in,
+    line_head,
+    lines_ok,
+    medley_bars,
+    phrase_at,
+    sung,
 )
-from ..theory import key_score, tempo_ratio
 
 
 def roll_melt(device, rng):
