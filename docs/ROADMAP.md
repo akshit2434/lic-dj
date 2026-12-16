@@ -82,6 +82,8 @@ Exit criteria
 
 Risks: word timing on singing (+/-100-200 ms expected). De-risk: onset snapping + echo-throw fallback; measure refined error on 50 words.
 
+Founder note (2026-12-16): meme audios and crazy hooks ("huss, huss, huss") should be rare surprises, about once in 10 to 40 songs. Not started.
+
 ## Phase 5: Polish, packaging, learning (3-4 weeks)
 
 - Tauri wrapper or stable local install; library management; backup of analysis.

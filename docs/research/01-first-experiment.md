@@ -135,3 +135,68 @@ Tips: echo/reverb tails must fade, never cut (cause found: fixed `tail_beats` pa
 - Engine: FX tails sized from feedback/reverb and always faded; set always ends on a fade.
 - Automatic checks: abrupt-cut detector (caught a vocal_first over a near-silent drum stem), 4 s LUFS windows, Beat This! grid error (median 5.5-6.9 ms).
 - Mixes c1-c8 in `data/remix/`, selectable in the viewer.
+
+### Founder review of c1-c8 (2026-12-14)
+
+"Much better, good checkpoint." Stutters liked. Problems: drum cut / vocals-to-stutter bars felt laggy (London Thumakda); only two transition types; chorus-to-chorus every time is tiring; incoming vocals start at odd points; switches (esp. vocals) too sudden; loops and drums should be more varied. Favourite: loop the music then bring the vocal in, or scratch + vocal. Wish: easter-egg teases of the next song inside the current one, and occasional long anticipation teases.
+
+Fixes found: beat times were frame-quantised (20 ms), warping onto them made the rate wobble every beat -> `smooth_beats` (local linear fit); stem switches got short crossfades.
+
+## Experiment 4: transition vocabulary (`dj.py` v3, mixes d1-d8)
+
+- Devices: loop_vocal, loop_tease, vocal_first, beat_bridge, long_tease (max 1/set), scratch_vocal, rewind, echo_cut. Chosen by weights from tempo gap, key, drum strength (per-bar drum RMS), and whether B has a line head before its landing; never the same device twice in a row, repeats discouraged.
+- Landings vary: chorus, drop, or the head of a sung verse after an intro/build; chorus-to-chorus discouraged after a chorus landing.
+- Incoming vocals start from the head of a lyric line, preceded by a reverse-reverb swell; outgoing vocals fade over 2-3 bars.
+- Easter eggs (60% of transitions): a bar of the next song's riff, its beat under the current song, or its hook word echoing, >= 12 bars before the handover.
+- Loops: random recipes of 2/1-bar loops and beat rolls; long tease uses a pitch-rising roll.
+- Drums: four / stomp / bhangra (synth dhol) / trap / garage grooves; fills: snare, triplet, toms, dhol.
+- New moves: beat roll. Moves that remove vocals (drum cut, hook stutter) only on bars with a real instrumental bed.
+- Checker caught three silences during development (scratch into a late line, drumless bridge bars, near-a-cappella stutter bar); all fixed. d1-d8: no cut flags, beat error median 4-7 ms.
+
+## Experiment 5: live mode (`worker/licdj/live.py`, `worker/licdj/web/live.html`)
+
+- Endless set steered from the browser: queue songs, pick a transition per song or leave it on Auto; with nothing queued the DJ picks (compatible tempo/key, energy drifting up, recent songs avoided).
+- Rendered block by block: block = transition out of the playing song + the next song's section up to its exit. Next block is locked in and rendered when < 40 s of audio is left (renders take 2-5 s). Browser schedules blocks sample-accurately (Web Audio, 16-bit WAV).
+- Tails spill into the next block; fixed-gain bus (no per-block normalisation); 4 ms ramps at seams (seam sample jumps measured 0).
+- Queueing two ahead pre-plans the second song so easter eggs of it can be planted.
+- New: `dj_solo` device (tone down, one word repeating faster with drone + heartbeat kick, B's riff rises, 1 bar of utter silence, beats only, drop) and 7 scratch styles (baby, chirp, transformer, tear, flare, scribble, release) used in scratch_vocal and a new `scratch_fill` move.
+- Run: `cd worker && uv run python -m licdj.live` then open http://localhost:8766.
+
+### Seek, Transition now, Windows build (2026-12-16)
+
+- Set-wide scrubber (drag, wheel, arrow keys) plus ⏮ / ⏭. "Transition now" (or T, or ⚡ Now on a song) finds the first bar far enough ahead to finish rendering, shortens the playing block to that bar and renders a real transition from there. Later blocks are dropped and the user's own picks go back to the queue.
+- Stretches within a block now run in parallel (`Mix.place` returns a future, `flush()` adds them): renders went from 1.5-5.6 s to 0.7-2.8 s on an M4 with the same audio. Transition now starts about 6-8 s after the press there.
+- Portable Windows build: `uv run python portable/build_windows.py --out <dir> --downloads <dir>` (from `worker/`; the two downloads are named in the script). Bundles Python, packages, Rubber Band, Microsoft's C++ runtime (pedalboard needs `msvcp140.dll`) and 16 songs as FLAC.
+- Tested under Wine, not on a real Windows PC. All 9 devices rendered on both: same lengths and landings, audio within one sample (0.02 ms) of the Mac.
+
+## Experiment 6: insane drops (`MELT` in `dj.py`, `melt()` in `engine.py`)
+
+- Founder ask: more insane transitions, like the Barsaat repeat: loop speeds up until it is a single note, pitch up/down, music silent or loud behind it, then silence / sudden drop / full bass / crab scratch.
+- One engine: a word, beat or riff repeats on a curve (halving, triplets, bouncing ball, yo-yo) until the repeats fuse into a pitch, tuned to the incoming song's tonic. The note then climbs, holds or dives into the sub. It has no tempo, so it also hides any BPM jump.
+- Devices: word_spiral, beat_melt, dive_bomb, crab_drop, fake_drop; each rolls its own curve, bed, climb, note/void length and drop. New in-song move `speed_up` (2 bars, max once per song) and `crab` scratch style.
+- Frequency: about 1 in 5 automatic transitions, never two in a row; `speed_up` in about 1 in 4 songs.
+- Build-up loudness follows the quieter of the two songs so the drop stays the loudest moment (first version was 4-8 dB too hot).
+
+### Founder review of the live set + fixes (2026-12-16)
+
+Heard: the gap after a riser kills it; snare risers and drops in the middle of a verse are weird; hard cuts should land in the section before the hit; long tease too subtle; loops with an obvious gap at the end; a beats-only loop that collapsed. "Some silence can be good."
+
+- No dead air between a riser and its drop: the riser peaks on the drop and only the bass is swept out before it (`Mix.thin`). The one deliberate silence left is in `dj_solo`, before its riser, not after.
+- Build-up moves (riser, roll, speed-up, bass out) only in front of a chorus/drop with energy >= 0.5 (`is_hit`, `builds_up`); elsewhere only stutter, scratch, drum cut. Big wind-ups (`BIG`) never land on a verse.
+- Cuts come in 4-8 bars before the hit (`lead_in`): rewind, echo cut, scratch + vocal, and the skip-the-verse jump.
+- `best_loop` scores 2-bar windows (holes, thin last beat, how well the jump back matches). Before: 15 of 58 loop points had a hole > 0.15 s (up to 4.9 s), after: 0. Cause was looping the bars after the exit, where arrangements strip down.
+- `beats_only`: if a song's drummer drops out, a full 2-bar loop of the same kit carries on.
+- `long_tease` rewritten: A and B's hook trade 2 bars twice with shouts, B's beat takes over, loop climbs an octave, drop.
+- Beat rolls were 25 ms late and clipped short; Gallan Goodiyaan / High Rated Gabru beats shifted -17 / +20 ms to sit on their drums (`BEAT_SHIFT`).
+
+## Experiment 7: set flow, medleys, word loops, automatic ingest (2026-12-16)
+
+Founder ask: bring back word-looping drops for any song; longer handovers (next voice over the previous beat for a couple of verses); choose each song's segment for the transition that follows; a set-level flow (no crazy drop every time, no soft/hard/soft); loops without near-silent stretches; nothing hardcoded per song.
+
+- `flow.py`: the set follows a wave (build, build, lift, peak, peak, release, soft, soft, rebuild). Each step sets a target energy, how hard the transition should hit (1-5) and how long the song stays. Two songs of lookahead; a big moment is never followed by another, and is due after three gentler transitions.
+- The next song and its transition are planned while the current one is rendered, and `fit_exit` cuts the current song for them.
+- New devices: `medley` (8-24 bars, B's voice over A's music, rhythm sections swap half way), `dissolve` (soft handover at any tempo), `word_loop` (the word just heard, looped and chopped, said once alone, drop).
+- Loops: with clashing keys only the drums were looped, so 24-28% of one loop was near-silent. They now keep a melody and a pulse. Measured since: 2% on average, 9% worst (word loops 5% / 14%, the space between words).
+- Automatic ingest: `uv run python -m licdj.add "Song - Artist" ...` or `--file songs.txt`. Download, stems, beats, lyrics, one LLM tagging call per song, cue sheet, drum-hit timing. About 2 min per song on an M4. Songs without a steady beat are kept out with a reason. `BEAT_SHIFT`, preferred lyrics and the exclude list are gone; all measured now.
+- Checked on 80 automatic transitions: 25% big moments, never back to back, median stay 47 s, no errors. Every device and "Transition now" tested through the HTTP API.
+- Known weak spots: the energy estimate without the LLM (`--no-llm`) barely matches the tagged values (correlation 0.15). Some choruses land quieter than the build-up before them (8 of the drops in 24 test sets).
