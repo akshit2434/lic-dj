@@ -8,9 +8,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import numpy as np
-import pyrubberband as prb
 
-from .audio.dsp import apply_fx, eq_cut_lows, fade, fx_tail_seconds, sweep_filter, warp
+from .audio.dsp import apply_fx, eq_cut_lows, fade, fx_tail_seconds, shift_pitch, sweep_filter, warp
 from .grid import Grid
 from .paths import SR
 from .song import Song
@@ -126,7 +125,7 @@ class Mix:
             if pitch_rise:
                 semis = pitch_rise * k / max(len(pattern) - 1, 1)
                 if abs(semis) > 0.05:
-                    s = prb.pitch_shift(s, SR, semis).astype(np.float32)
+                    s = shift_pitch(s, semis)
             s = fade(s, int(0.003 * SR), int(min(0.008, slice_len / 3) * SR), curve="lin")
             self.add(s, t - 0.015, gain)     # the slice starts 15 ms ahead of the hit, so the hit itself is on the beat
             t += note * beat

@@ -1,10 +1,11 @@
 """Fades, filters, time-stretching and effect tails."""
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
-import pyrubberband as prb
-from pedalboard import Delay, Pedalboard, Reverb
-from scipy.signal import butter, sosfilt
+from pedalboard import Delay, Pedalboard, Reverb, time_stretch
+from scipy.signal import butter, resample_poly, sosfilt
 
 from ..paths import SR
 
@@ -41,20 +42,33 @@ def eq_cut_lows(y: np.ndarray, fc: float = 180.0) -> np.ndarray:
     return sosfilt(butter(2, fc, btype="highpass", fs=SR, output="sos"), y, axis=0)
 
 
+def _fit(y: np.ndarray, n: int) -> np.ndarray:
+    """Exactly n samples long."""
+    return np.pad(y[:n], ((0, max(0, n - len(y))), (0, 0))).astype(np.float32)
+
+
+def _stretch(y: np.ndarray, speed, semitones: float = 0.0) -> np.ndarray:
+    """Rubber Band time-stretch, run inside pedalboard so that nothing has to be installed next to Python.
+
+    Its "high quality" engine is off on purpose: against an exact reference the normal one keeps drum hits within about 1 ms.
+    Pitch is moved by stretching further and resampling back: Rubber Band's own pitch shift loses up to 5 dB in pedalboard."""
+    ratio = Fraction(2 ** (semitones / 12)).limit_denominator(200)
+    out = time_stretch(np.ascontiguousarray(y.T), SR, stretch_factor=speed / float(ratio), high_quality=False).T
+    return resample_poly(out, ratio.denominator, ratio.numerator, axis=0) if semitones else out
+
+
 def warp(y: np.ndarray, src_times: np.ndarray, dst_times: np.ndarray, pitch: float = 0.0) -> np.ndarray:
-    """Rubber Band time-map warp of y (which starts at src_times[0]) so src beat i lands on dst beat i."""
+    """Time-stretch y (which starts at src_times[0]) so that source beat i lands on destination beat i."""
     src = np.round((src_times - src_times[0]) * SR).astype(int)
     dst = np.round((dst_times - dst_times[0]) * SR).astype(int)
     src[-1] = min(src[-1], len(y))
-    seg = y[: src[-1]]
-    # R2 engine on purpose: the R3 "--fine" engine (rubberband CLI 4.0) shifts output ~55 ms early
-    # in timemap/tempo mode (measured with Beat This! re-tracking); R2 lands within ~7 ms.
-    rb = {"--formant": ""} if abs(pitch) > 0 else {}
-    if abs(pitch) > 0:
-        rb["--pitch"] = str(pitch)
-    tm = list(zip(src.tolist(), dst.tolist()))
-    out = prb.timemap_stretch(seg, SR, tm, rbargs=rb)
-    return out.astype(np.float32)
+    speed = np.repeat(np.diff(src) / np.maximum(1, np.diff(dst)), np.maximum(0, np.diff(src)))
+    return _fit(_stretch(y[: src[-1]], speed, pitch), dst[-1])
+
+
+def shift_pitch(y: np.ndarray, semitones: float) -> np.ndarray:
+    """Same length, other pitch."""
+    return _fit(_stretch(y, 1.0, semitones), len(y))
 
 
 def echo_fx(beat: float, feedback=0.55, mix=0.45, reverb=0.25):
