@@ -40,7 +40,7 @@ Devices:
 - Hard cuts land 4-8 bars before the hit.
 - A loop never contains a near-silent stretch.
 - Never two big moments in a row, no soft/hard/soft seesaw.
-- Scratches are dry and short, and a beat is running when they stop.
+- Scratches are dry. The word is heard plainly first, every stroke swoops, and music or a beat always runs underneath and after.
 
 ## Offline Windows package
 

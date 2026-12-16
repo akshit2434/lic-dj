@@ -214,7 +214,7 @@ What measured DJs do (sources below):
 - Chirp: the fader hides the turn. Flare: clicks inside the stroke, turns heard. Crab: a burst of taps within one quick push. Tear: the pull-back is split. Techniques are blended, never repeated alone.
 - Samples are breathy or noisy ("ahhh", "fresh").
 
-What we do now:
+What the first version did (replaced the same day, see below):
 - Record position from hand strokes, a separate fader, cubic reading with alias filtering, level that follows groove speed, and the phono equaliser (that shifts with speed, which is the vinyl tone).
 - 9 one-bar phrases (flares, chirps, tresillo, transform, baby, crab, crab build, scribble, drop) mixing 10 techniques; never the same phrase twice in a row.
 - The sample is the hardest, noisiest syllable of the last 8 bars, evened out, with 60% of a whispered copy mixed in.
@@ -223,3 +223,19 @@ What we do now:
 Measured: typical tone length 25-150 ms depending on the phrase (the old baby scratch: mostly 200-400 ms; KTH's recorded DJ piece: 100 ms). 52 scratches over the live API: no errors, longest quiet spot in the 2 s after one is 0.32 s. Not judged by ear yet.
 
 Sources: [Hansen 2002, The Basics of Scratching](https://www.speech.kth.se/~hansen/files/thesis/Hansen02_JNMR.pdf), [Hansen, Fabiani & Bresin 2009](https://www.speech.kth.se/~hansen/files/thesis/HansenEtAl09_AAA.pdf), [TTM guide](https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf), [KTH audio examples](https://www.speech.kth.se/~hansen/thesis/examples.php?ex=30).
+
+### Second pass, same day
+
+Founder: "SCRATCH (crab build) 'chhan' into the drop" was messed up and buggy; chirps felt like a bug when they started.
+
+Cause, seen by comparing spectrograms with KTH's recording: ours were flat blocks of hiss cut by dead silence, like a buffering glitch. The averages (tone length, share of sound) matched while the thing that makes it a scratch was missing.
+
+- Every stroke is now an arch: pitch and loudness follow the hand (sine speed curve), peaking near 1.8x.
+- Strokes take about twice as long: push + pull is one beat, half beats are accents. The first version was about twice human speed.
+- Every phrase lets the word play at normal speed first. 8 phrases; stab, scribble and tresillo are gone.
+- Chirp hides only the turn. Crab is clicks inside a moving stroke plus a full pull-back.
+- Sample: 0.75 s instead of 0.42, 30% whisper instead of 60%, less levelling. Syllables that stop early are avoided.
+- The song's music stays under a scratch instead of dropping to drums only.
+- Crab drop: scratches the word that was just speeding up, over a kick and a soft snare build. It had no beat under it at all.
+
+Lesson: compare against a real recording's spectrogram, not only summary numbers. Still to be judged by ear.
