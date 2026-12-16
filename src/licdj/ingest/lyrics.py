@@ -7,7 +7,6 @@ from __future__ import annotations
 import re
 
 import numpy as np
-import requests
 
 from .. import library
 from ..paths import SR
@@ -39,6 +38,7 @@ def candidates(slug: str, title: str, artist: str, duration: float, n: int = 3) 
     own = library.folder(slug) / "lyrics.lrc"
     if own.exists():
         return [{"id": "lyrics.lrc", "lines": parse_lrc(own.read_text(encoding="utf-8-sig"))}]
+    import requests
     for q in (f"{title} {artist}", title):
         res = requests.get(API, params={"q": q}, headers=UA, timeout=20).json()
         if res:
