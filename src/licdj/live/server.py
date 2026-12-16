@@ -216,5 +216,8 @@ def serve(port: int = 8766, seed: int = 7, open_page: bool = True):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))       # being told to stop counts as a normal end: clean up
     try:
         srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped. See you next time.")
     finally:
         player.adder.stop()
+        player.session.close()

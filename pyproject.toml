@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 # the player: small, and all of it exists ready-made for Windows, Mac and Linux
 dependencies = [
+    "msvc-runtime>=14.44 ; sys_platform == 'win32'",     # Microsoft's C++ libraries: a fresh Windows doesn't have them
     "numpy>=1.26.4",
     "pedalboard>=0.9.26",
     "scipy>=1.17.1",

@@ -45,7 +45,6 @@ def _own_folder() -> Path:
         except OSError:
             pass
     folder = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX))
-    atexit.register(shutil.rmtree, folder, ignore_errors=True)
     return folder
 
 
@@ -54,11 +53,18 @@ class Session:
         self.seed = seed
         self.lock = threading.Lock()
         self.root = _own_folder()
+        atexit.register(self.close)
+        self.closed = False
         self.lib, self.cues = [], {}
         self.refresh_library()
         self._reset()
         threading.Thread(target=self._worker, daemon=True, name="mixer").start()
         threading.Thread(target=self._housekeeping, daemon=True, name="housekeeping").start()
+
+    def close(self):
+        """Stop for good and delete the audio."""
+        self.closed = True
+        shutil.rmtree(self.root, ignore_errors=True)
 
     def _reset(self):
         self.id = f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 1000000:06d}"
@@ -87,7 +93,7 @@ class Session:
 
     def _housekeeping(self):
         seen, beat = library.fingerprint(), time.time()
-        while True:
+        while not self.closed:
             time.sleep(3)
             try:
                 now = library.fingerprint()
@@ -293,7 +299,7 @@ class Session:
 
     # ------------------------------------------------------------------ mixing
     def _worker(self):
-        while True:
+        while not self.closed:
             time.sleep(0.1)
             with self.lock:
                 session, got = self.id, None
@@ -310,6 +316,8 @@ class Session:
             try:
                 block, carry = render_block(job, cues, seed, folder)
             except Exception as e:      # keep the party going: show it, the next pass tries another song
+                if self.closed:
+                    return
                 with self.lock:
                     if self.id == session:
                         self._failed(e)

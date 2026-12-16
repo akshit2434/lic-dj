@@ -516,6 +516,7 @@ name = "licdj"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "msvc-runtime", marker = "sys_platform == 'win32'" },
     { name = "numpy" },
     { name = "pedalboard" },
     { name = "scipy" },
@@ -554,6 +555,7 @@ requires-dist = [
     { name = "huggingface-hub", marker = "extra == 'ingest'", specifier = ">=0.30" },
     { name = "imageio-ffmpeg", marker = "extra == 'ingest'", specifier = ">=0.6" },
     { name = "librosa", marker = "extra == 'ingest'", specifier = ">=0.11.0" },
+    { name = "msvc-runtime", marker = "sys_platform == 'win32'", specifier = ">=14.44" },
     { name = "numpy", specifier = ">=1.26.4" },
     { name = "pedalboard", specifier = ">=0.9.26" },
     { name = "pyloudnorm", marker = "extra == 'ingest'", specifier = ">=0.2.0" },
@@ -638,6 +640,14 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/03/41/ed5517a107628f6f7f3a1f46f19de3aca979bd1fc95861cb56ce0e4bcc02/msgpack-1.2.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a45ceb5f199d5e388f28b550ba881096a3740d4bda10e661d77f59d9a2e8187a", size = 480247, upload-time = "2026-10-26T17:53:51.211Z" },
     { url = "https://files.pythonhosted.org/packages/b4/d2/2a4e254f8ee5d5dd5019bd9f99164d79704788dbe16d9d6de77fda4e6727/msgpack-1.2.4-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:4e22c6571ab6ac9036da87d8a6fddb4baf86981844b480c0c60a4a4be417ee48", size = 479138, upload-time = "2026-10-26T17:53:57.918Z" },
     { url = "https://files.pythonhosted.org/packages/b9/9e/67a97d5caa41bcbdbb4fae7bf5009b60222c72d0748364ac9e32de334a4e/msgpack-1.2.4-cp311-cp311-win_amd64.whl", hash = "sha256:9db832747bd05834530189e564a3fe31e2617547dc1f3a005f835eafc2b8e048", size = 76117, upload-time = "2026-10-26T17:54:00.403Z" },
+]
+
+[[package]]
+name = "msvc-runtime"
+version = "14.44.35112"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ce/92/5a10262c2a489d5854f96d69e287923d6f720c4935dd26634deb7a5426e9/msvc_runtime-14.44.35112-cp311-cp311-win_amd64.whl", hash = "sha256:aba7fbe71897d25ed53fbb7f391e9f50289378a8a9ae218ba18530c663448391", size = 1921911, upload-time = "2025-08-08T03:57:51.814Z" },
 ]
 
 [[package]]
