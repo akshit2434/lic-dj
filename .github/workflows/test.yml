@@ -15,8 +15,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked
       - run: uv run pytest -q
       - run: uv run ruff check
@@ -36,7 +36,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked --extra ingest
       - run: uv run --extra ingest python -c "import deno, yt_dlp, demucs.api, beat_this.inference, transformers, uroman, licdj.ingest.analyze, licdj.ingest.lyrics, licdj.ingest.onsets; from licdj.ingest.audio import ffmpeg; from licdj.ingest.models import device; print(device(), ffmpeg(), deno.find_deno_bin())"
