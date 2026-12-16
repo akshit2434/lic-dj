@@ -25,6 +25,7 @@ import numpy as np
 from .. import library
 from ..dj.catalog import DEVICE_INFO, DEVICES, allowed_devices, compat
 from ..dj.flow import Flow, heat
+from ..ingest import cuesheet
 from .render import Job, render_block
 
 LOCK_S = 40.0          # mix the next block when this much audio is left
@@ -76,6 +77,7 @@ class Session:
     # ------------------------------------------------------------------ library
     def refresh_library(self):
         """Pick up songs added while the player is open. Songs already known stay, so a running set never loses one."""
+        cuesheet.renew_old()
         lib = library.songs()
         new = {s["slug"]: library.cue(s["slug"]) for s in lib if s["slug"] not in self.cues}
         with self.lock:

@@ -8,6 +8,7 @@ import numpy as np
 
 from .models import aligner, device
 
+NASAL = re.compile("[\u0901\u0902\u0a01\u0a02]")      # the Indic dots that send a vowel through the nose
 RATE = 16000        # what the speech model listens to
 FRAME = 320         # samples per model frame: 20 ms
 WINDOW, CONTEXT = 30 * RATE, 2 * RATE
@@ -15,7 +16,13 @@ WINDOW, CONTEXT = 30 * RATE, 2 * RATE
 
 def letters(word: str, lang: str) -> str:
     """The word in plain a-z, the only letters the model knows. Works for any script."""
+    word = NASAL.sub("n", word)
     return re.sub(r"[^a-z']", "", _romanizer().romanize_string(word.replace("’", "'"), lcode=lang).lower())
+
+
+def readable(plain: str, lang: str) -> str:
+    """How people would write it: transliteration spells every long vowel twice ("soohaniaan")."""
+    return plain if lang == "eng" else re.sub(r"([a-z])\1", r"\1", plain).strip("'")
 
 
 @lru_cache

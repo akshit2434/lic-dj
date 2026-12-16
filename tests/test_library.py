@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from licdj import library, share
+from licdj.ingest import cuesheet
 from licdj.ingest.align import best_path
 from licdj.ingest.fetch import slugify
 from licdj.ingest.lyrics import parse_lrc
@@ -52,3 +53,10 @@ def test_alignment_finds_where_the_letters_are():
     for t, k in enumerate((0, 0, 1, 1, 0, 0, 2, 2, 0)):
         p[t, k] = 0.9
     assert best_path(np.log(p), np.array([1, 2]), 0).tolist() == [0, 0, 1, 1, 2, 2, 3, 3, 4]
+
+
+def test_old_cue_sheets_are_renewed(music):
+    new = library.cue("first")
+    library.write("first", "cues", {**new, "version": 0, "phrases": []})
+    cuesheet.renew_old()
+    assert library.cue("first") == new

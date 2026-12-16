@@ -23,10 +23,7 @@ def add(a):
     if a.file:
         with open(a.file, encoding="utf-8") as f:
             names += [line.strip() for line in f if line.strip() and not line.startswith("#")]
-    names = names or fetch.inbox()
-    if not names:
-        # nothing named, nothing in the inbox: finish what was interrupted
-        names = [s for s in library.slugs() if not library.is_ready(s)]
+    names = names or [s for s in library.slugs() if not library.is_ready(s)] + fetch.inbox()       # first finish what was interrupted
     if not names:
         print(f'Nothing to add. Try:  dj add "Song - Artist"   or put audio files named "Song - Artist" in {INBOX}')
         return 0
@@ -39,7 +36,11 @@ def redo(a):
         if slug not in library.slugs():
             print(f"No song called {slug!r}. `dj songs` lists them.")
             return 1
-        print(f"{slug}: {pipeline.describe(pipeline.redo(slug, a.stage, not a.no_claude))}")
+        try:
+            print(f"{slug}: {pipeline.describe(pipeline.redo(slug, a.stage, not a.no_claude))}")
+        except ValueError as e:
+            print(f"{slug}: {e}")
+            return 1
 
 
 def songs(a):

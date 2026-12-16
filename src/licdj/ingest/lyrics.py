@@ -11,7 +11,7 @@ import requests
 
 from .. import library
 from ..paths import SR
-from .align import align, emissions, letters
+from .align import align, emissions, letters, readable
 from .audio import load
 
 API = "https://lrclib.net/api/search"
@@ -56,16 +56,16 @@ def candidates(slug: str, title: str, artist: str, duration: float, n: int = 3) 
 
 def line_up(logp: np.ndarray, lines: list[dict]) -> list[dict]:
     """Start and end of every word, and for every line whether it can be trusted."""
-    words = []      # (line, text, language, plain letters)
+    words = []      # (line, text, plain letters, how to show it)
     for i, ln in enumerate(lines):
         for w in ln["text"].split():
             lang = language(w)
             plain = letters(w, lang)
             if plain.strip("'"):
-                words.append((i, w, plain))
+                words.append((i, w, plain, readable(plain, lang)))
     out = [{**ln, "words": []} for ln in lines]
-    for (i, text, plain), (start, end, score) in zip(words, align(logp, [w[2] for w in words])):
-        out[i]["words"].append({"text": text, "roman": plain, "start": round(start, 3), "end": round(end, 3), "score": round(score, 3)})
+    for (i, text, _, roman), (start, end, score) in zip(words, align(logp, [w[2] for w in words])):
+        out[i]["words"].append({"text": text, "roman": roman, "start": round(start, 3), "end": round(end, 3), "score": round(score, 3)})
     sung = [ln for ln in out if ln["words"]]
     for ln in sung:
         ln["start"], ln["end"] = ln["words"][0]["start"], ln["words"][-1]["end"]

@@ -86,9 +86,13 @@ def find(query: str) -> str:
 
 def fetch(slug: str):
     """Get the song's audio into its folder."""
-    source = library.read(slug, "song")["source"]
+    info = library.read(slug, "song")
+    source = info["source"]
     if "file" in source:
-        return save(slug, "mix", decode(Path(source["file"])))
+        path = Path(source["file"])
+        save(slug, "mix", decode(path))
+        library.write(slug, "song", {**info, "source": {"file": path.name}})      # where it was on this computer is nobody else's business
+        return
     with tempfile.TemporaryDirectory(prefix="licdj-get-") as tmp:
         with _youtube(format="bestaudio/best", outtmpl=f"{tmp}/song.%(ext)s") as y:
             y.download([f"https://www.youtube.com/watch?v={source['youtube']}"])

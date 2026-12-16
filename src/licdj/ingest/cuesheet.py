@@ -153,3 +153,11 @@ def build(slug: str) -> dict:
         mood = {"labels": [], "summary": None, **estimate_mood(slug, a, a["bars"])}
     return {"version": VERSION, "slug": slug, "problem": find_problem(a, phrases), "title": library.read(slug, "song")["title"], "bpm": a["tempo"]["bpm"], "key": a["key"],
             "lufs": a["loudness"]["integratedLufs"], "mood": mood, "phrases": phrases, "loops": find_loops(a, lines)}
+
+
+def renew_old():
+    """After an update of the DJ: rebuild the cue sheets that were written with older rules."""
+    old = [s for s in library.slugs() if library.is_ready(s) and library.cue(s).get("version") != VERSION]
+    for i, slug in enumerate(old):
+        print(f"Updating cue sheets for this version ({i + 1}/{len(old)}): {slug}", flush=True)
+        library.write(slug, "cues", build(slug))

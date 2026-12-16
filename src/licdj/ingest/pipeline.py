@@ -46,7 +46,11 @@ def _run(slug: str, stage: str):
         library.write(slug, "analysis", analyze(slug))
     elif stage == "lyrics":
         from .lyrics import find_lyrics
-        library.write(slug, "lyrics", find_lyrics(slug))
+        old, new = library.read(slug, "lyrics-old", {}).get("lines"), find_lyrics(slug)
+        library.write(slug, "lyrics", new)
+        if old is not None and [ln.get("roman") for ln in old] != [ln.get("roman") for ln in new["lines"]]:
+            (library.folder(slug) / "tags.json").unlink(missing_ok=True)        # they belong to lines that are gone
+        (library.folder(slug) / "lyrics-old.json").unlink(missing_ok=True)
     elif stage == "tags":
         library.write(slug, "tags", tags.find_tags(slug), indent=1)
     elif stage == "onsets":
@@ -76,9 +80,15 @@ def process(slug: str, use_claude: bool = True) -> dict:
 
 
 def redo(slug: str, stage: str, use_claude: bool = True) -> dict:
-    """Throw away a stage and everything after it, and do it again. Tags survive unless you name them: they may be hand-made."""
+    """Throw away a stage and everything after it, and do it again. Tags may be hand-made, so they survive unless you name them
+    or the lyrics turn out to be a different text."""
     if stage not in STAGES:
         raise ValueError(f"unknown stage {stage!r}; choose one of {', '.join(STAGES)}")
+    if stage == "fetch" and "youtube" not in library.read(slug, "song")["source"]:
+        raise ValueError("this song came from a file of yours: delete its folder and add the file again")
+    lyrics = library.folder(slug) / "lyrics.json"
+    if lyrics.exists() and STAGES.index(stage) <= STAGES.index("lyrics"):
+        lyrics.replace(lyrics.with_name("lyrics-old.json"))
     for s in STAGES[STAGES.index(stage):]:
         if s != "tags" or stage == "tags":
             for f in _files(s):

@@ -1,6 +1,7 @@
 """The neural networks used once per song. Each is downloaded on first use and then kept in memory for the rest of the list."""
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 import numpy as np
@@ -13,8 +14,10 @@ ALIGNER = "MahmoudAshraf/mms-300m-1130-forced-aligner"
 
 @lru_cache
 def device() -> str:
-    """The fastest thing this computer has: an NVIDIA card, Apple's GPU, or the processor."""
+    """The fastest thing this computer has: an NVIDIA card, Apple's GPU, or the processor. LICDJ_DEVICE overrides it."""
     import torch
+    if os.environ.get("LICDJ_DEVICE"):
+        return os.environ["LICDJ_DEVICE"]
     return "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
 
