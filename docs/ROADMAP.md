@@ -1,5 +1,7 @@
 # Roadmap
 
+This is the original plan. What is built today: [HOW-IT-WORKS.md](./HOW-IT-WORKS.md).
+
 Default posture: **personal/local mode** (one user, own machine, own library; see [ARCHITECTURE](./ARCHITECTURE.md) s6 for going public). Public features (rooms with multiple listeners, hosted catalog) come last and re-open licensing.
 
 Rule for every phase: each exit criterion is a demo or a number, not "done coding". Eval harness (TRANSITION-ENGINE section i) is built in Phase 1 and used from then on.

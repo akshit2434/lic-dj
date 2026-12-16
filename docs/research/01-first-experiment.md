@@ -200,3 +200,26 @@ Founder ask: bring back word-looping drops for any song; longer handovers (next 
 - Automatic ingest: `uv run python -m licdj.add "Song - Artist" ...` or `--file songs.txt`. Download, stems, beats, lyrics, one LLM tagging call per song, cue sheet, drum-hit timing. About 2 min per song on an M4. Songs without a steady beat are kept out with a reason. `BEAT_SHIFT`, preferred lyrics and the exclude list are gone; all measured now.
 - Checked on 80 automatic transitions: 25% big moments, never back to back, median stay 47 s, no errors. Every device and "Transition now" tested through the HTTP API.
 - Known weak spots: the energy estimate without the LLM (`--no-llm`) barely matches the tagged values (correlation 0.15). Some choruses land quieter than the build-up before them (8 of the drops in 24 test sets).
+
+## Experiment 8: real scratching (`worker/licdj/scratch.py`, 2026-12-16)
+
+Founder review: the scratches, crab included, are awful and have unnecessary reverb. Replaces the 7+1 styles of experiments 5 and 6.
+
+What was wrong: one technique repeated 8 times at equal length; the same 0.28 s of sound squeezed into every stroke, so shorter strokes only got squeakier; fader cuts spread over the whole stroke instead of its fast part; a clear sung vowel as the sample, which turns into a siren; delay plus a large reverb on top.
+
+What measured DJs do (sources below):
+- The record moves near normal speed (about 78% of gestures between 0.65x and 1.5x), pull-backs 11% faster, staying at the start of the sample.
+- 5.7 tones a second, most intervals under a 1/16 note at 90 bpm, sound 54% of the time. No DJ in the study used echo-like effects.
+- The record moves about 50 ms before the fader opens. The fader works as an on/off switch (about 1 mm of travel).
+- Chirp: the fader hides the turn. Flare: clicks inside the stroke, turns heard. Crab: a burst of taps within one quick push. Tear: the pull-back is split. Techniques are blended, never repeated alone.
+- Samples are breathy or noisy ("ahhh", "fresh").
+
+What we do now:
+- Record position from hand strokes, a separate fader, cubic reading with alias filtering, level that follows groove speed, and the phono equaliser (that shifts with speed, which is the vinyl tone).
+- 9 one-bar phrases (flares, chirps, tresillo, transform, baby, crab, crab build, scribble, drop) mixing 10 techniques; never the same phrase twice in a row.
+- The sample is the hardest, noisiest syllable of the last 8 bars, evened out, with 60% of a whispered copy mixed in.
+- Completely dry. A beat always runs under the a cappella line that follows (the old reverb hid a half-second hole there).
+
+Measured: typical tone length 25-150 ms depending on the phrase (the old baby scratch: mostly 200-400 ms; KTH's recorded DJ piece: 100 ms). 52 scratches over the live API: no errors, longest quiet spot in the 2 s after one is 0.32 s. Not judged by ear yet.
+
+Sources: [Hansen 2002, The Basics of Scratching](https://www.speech.kth.se/~hansen/files/thesis/Hansen02_JNMR.pdf), [Hansen, Fabiani & Bresin 2009](https://www.speech.kth.se/~hansen/files/thesis/HansenEtAl09_AAA.pdf), [TTM guide](https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf), [KTH audio examples](https://www.speech.kth.se/~hansen/thesis/examples.php?ex=30).
