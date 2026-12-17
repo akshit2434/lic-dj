@@ -256,3 +256,9 @@ Same DJ, new structure: one package, one folder per song, one command, Windows a
 ## "It chops before the drum cut" (17 Dec 2026)
 
 London Thumakda again, 0.3 s of complete silence in the mix. The beat model had marked a beat twice, 0.08 s apart. Warping stretched that sliver to a whole beat, and the stretcher came back short. 12 songs had such beats. Now extra beats are removed when a song is analysed, uneven beats are stretched evenly, and a short result is stretched again instead of padded with silence. 84 test blocks (104 minutes) after the fix: no silence longer than 150 ms, and those five are spaces between drum hits.
+
+## "Riser + one low word absolutely sucks" (17 Dec 2026)
+
+The `dj_solo` from Raataan Lambiyan to Suit Suit. Measured over six pairs, level against the drop: 28 to 41 s of wind-up, 5 to 15 s of it more than 9 dB under the drop, with a bar of silence. It took the first word of a line, pitched it up over a hum in the other song's key. All other big moments stayed within 7 to 17 s and kept their level.
+
+Rebuilt: the strongest word just heard, as loud as the song, over A's groove (2 bars), faster while the tempo moves to B (2 bars), B's beat and riff (4 bars), drop. 15 to 22 s, at most 1 s more than 9 dB under. Not offered for tender songs (heat under 0.7) any more, and neither are the speed-up drops.

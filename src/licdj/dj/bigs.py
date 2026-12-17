@@ -24,12 +24,10 @@ WORD_LOOPS = (("{w}... {w}... {h}-{h}-{q}-{q}", [2, 2, 1, 1, 1, 1] + [0.5] * 8 +
 class BigMoments:
     """The moments everything stops for. Mixed into SetRenderer."""
 
-    def word_loop(self, a, b):
-        """The word the crowd just heard, again and again: whole, then halves, then chopped, climbing three semitones while the beat closes
-        down underneath. For the last two beats the music is gone and the word is said once, alone. Then the drop."""
-        mix, g, rng = self.mix, self.g, self.rng
-        sA, cA, cB = self.songs[a.slug], self.cues[a.slug], self.cues[b.slug]
-        m = self.m[a.slug]["exit"]
+    def word_just_heard(self, a):
+        """The strongest word of the last sung lines (or one beat, if nobody sang): (word, its stems, its sound, gain).
+        The word carries the moment, so it is made as loud as the song was."""
+        sA, cA = self.songs[a.slug], self.cues[a.slug]
         ln = hook_line(cA, a.exit - 4, a.exit) or hook_line(cA, a.exit - 8, a.exit) or first_hook(cA)
         if ln:
             w, stems = sA.refine_onset(dict(strong_word(sA, ln))), ("vocals",)
@@ -37,6 +35,18 @@ class BigMoments:
         else:
             k = self.sbeat(a.slug, a.exit - 1)
             w, stems = {"start": sA.beats[k], "end": sA.beats[k + 1], "roman": "(beat)"}, None
+        v = sA.audio(list(stems) if stems else None)[int(w["start"] * SR): int(w["end"] * SR)]
+        i = int(sA.beats[self.sbeat(a.slug, max(0, a.exit - 4))] * SR)
+        ref = np.sqrt(np.mean(sA.audio(None)[i: i + 6 * SR] ** 2))
+        return w, stems, v, float(np.clip(0.95 * ref / (np.percentile(short_rms(v), 85) + 1e-6), 0.7, 2.6))
+
+    def word_loop(self, a, b):
+        """The word the crowd just heard, again and again: whole, then halves, then chopped, climbing three semitones while the beat closes
+        down underneath. For the last two beats the music is gone and the word is said once, alone. Then the drop."""
+        mix, g, rng = self.mix, self.g, self.rng
+        sA, cA, cB = self.songs[a.slug], self.cues[a.slug], self.cues[b.slug]
+        m = self.m[a.slug]["exit"]
+        w, stems, v, gain = self.word_just_heard(a)
         name, pattern = WORD_LOOPS[int(rng.integers(len(WORD_LOOPS)))]
         r = w["roman"]
         text = name.format(w=r, h=r[: max(3, len(r) * 2 // 3)], q=r[: max(2, len(r) // 3)])
@@ -49,11 +59,6 @@ class BigMoments:
         for q in range(0 if not near else 8, 14):
             mix.add(kick(0.28 + 0.015 * q, f0=110, f1=44, decay=0.35), g[B(m) + q])
         fill(mix, g, B(m + 4), "snare", n_beats=8, gain=0.8)
-        # level: the word carries this alone, so it sits where the song was
-        v = sA.audio(list(stems) if stems else None)[int(w["start"] * SR): int(w["end"] * SR)]
-        i = int(sA.beats[self.sbeat(a.slug, max(0, a.exit - 4))] * SR)
-        ref = np.sqrt(np.mean(sA.audio(None)[i: i + 6 * SR] ** 2))
-        gain = float(np.clip(0.95 * ref / (np.percentile(short_rms(v), 85) + 1e-6), 0.7, 2.6))
         mix.stutter(sA, w, g, B(m), pattern, stems=stems, gain=gain, pitch_rise=3.0, label=f"WORD LOOP: '{text}' (just heard)")
         hall = Pedalboard([Reverb(room_size=0.9, wet_level=0.35, dry_level=0.0)])
         say = fade(v, int(0.004 * SR), int(0.04 * SR))
@@ -70,54 +75,32 @@ class BigMoments:
         mix.add(boom(tonic_hz(cB, 32.7), 2.0, 0.6), g[B(m + 4)])
 
     def dj_solo(self, a, b):
-        """Tension break: A tones down, one word repeats faster and faster, B's riff rises,
-        drums only, then the drop."""
-        mix, g, rng = self.mix, self.g, self.rng
-        sA, cA, sB, cB = self.songs[a.slug], self.cues[a.slug], self.songs[b.slug], self.cues[b.slug]
+        """The DJ plays with the word just heard on top of A's groove, faster over a beat that speeds towards B, then B's drums and riff
+        alone, then the drop. The beat never stops: an earlier version went quiet for half a minute and killed the party."""
+        mix, g = self.mix, self.g
+        sA, cA, cB, sB = self.songs[a.slug], self.cues[a.slug], self.cues[b.slug], self.songs[b.slug]
         a1, a2, b1 = SOLO_BARS
         m = self.m[a.slug]["exit"]
-        ka, kb = self.sbeat(a.slug, a.exit), self.sbeat(b.slug, b.pay)
-        mix.place(sA, ka, 8, g, B(m), stems=["drums", "bass"], fade_out=8, lyrics=False, label=f"{cA['title']} beat leaves")
-        mix.place(sA, ka, B(a1), g, B(m), stems=["other", "vocals"], lp=(12000, 600), env=[(0, 1), (B(a1), 0.55)], label=f"{cA['title']} tones down")
-        mix.event(g[B(m)], "solo", f"DJ SOLO: {cA['title']} tones down", end=g[B(m + a1)], slug=a.slug)
-        ln = hook_line(cA, a.exit - 8, a.exit) or first_hook(cA)
-        w = sA.refine_onset(dict(ln["words"][0]))
-        w = {**w, "end": max(w["end"], w["start"] + 0.35)}
-        for k in range(a2):  # a low drone holds the floor under the word (1 bar of A's music, looped, filter closing)
-            mix.place(sA, ka + B(a1) - 4, 4, g, B(m + a1 + k), stems=["other"], lp=(600 - 100 * k, 500 - 100 * k), gain=0.4,
-                      fade_in=0.1, fade_out=0.1, lyrics=False, label="drone")
-        v = sA.audio(["vocals"])[int(w["start"] * SR): int(w["end"] * SR)]
-        f_low = tonic_hz(cB, 65.4)      # the next song's home note hums underneath and swells, so the word never hangs in nothing
-        n = int((g[B(m + a1 + a2)] - g[B(m + a1)]) * SR)
-        tt = np.arange(n) / SR
-        hum = np.tanh(1.5 * sum(np.sin(2 * np.pi * f_low * h * d * tt) / h for h in (1, 2, 3) for d in (1, 1.004))) * np.linspace(0.09, 0.2, n)
-        mix.add(fade(np.stack([hum, hum], 1).astype(np.float32), int(0.5 * SR), int(0.05 * SR)), g[B(m + a1)])
-        wash = apply_fx(fade(v, int(0.005 * SR), int(0.03 * SR)), Pedalboard([Reverb(room_size=0.92, wet_level=0.6, dry_level=0.0)]), tail_s=2.5)
-        for k in range(4):  # the sparse repeats ring out into a wash
-            mix.add(wash, g[B(m + a1, 2 * k)], sA.gain * 0.6)
-        mix.stutter(sA, w, g, B(m + a1), [2, 2, 2, 2, 1, 1, 1, 1] + [0.5] * 8, stems=("vocals",), gain=1.1, pitch_rise=2.0,
-                    label=f"ONE WORD: '{w['roman']}' repeating, faster and faster")
-        for k in range(a2):
-            mix.add(kick(0.22 + 0.06 * k, f0=110, f1=42, decay=0.4), g[B(m + a1 + k)])
-            if k >= 2:
-                mix.add(kick(0.18 + 0.05 * k, f0=110, f1=42, decay=0.4), g[B(m + a1 + k, 2)])
-        mb = m + a1 + a2 + 1     # one bar of utter silence, only the last word ringing out
-        mix.gap(g[B(mb - 1)], g[B(mb)], "UTTER SILENCE (1 bar)")
-        mix.add_post(wash, g[B(mb - 1)], sA.gain * 0.5)
-        b1 -= 1
-        mix.add(kick(0.4), g[B(mb)])
-        drum_layer(mix, g, B(mb), 2, "four", level=0.35, fade_bars=0, label="PULSE under the riff")
-        mix.place(sB, kb, 8, g, B(mb), stems=["other"], hp=(1500, 200), env=[(0, 0.5), (8, 0.9)], lyrics=False, label=f"{cB['title']} riff rising")
-        mix.add(noise_riser(g[B(mb + 2)] - g[B(mb)], gain=0.2), g[B(mb)])
-        mix.thin(g[B(mb + 1, 2)], g[B(mb + 2)])
-        mix.add(crash(gain=0.16), g[B(mb + 2)])
-        self.beats_only(b.slug, b.pay, b1 - 2, B(mb + 2), env=((0, 0.8), (1, 1)), label=f"{cB['title']} BEATS ONLY")
-        drum_layer(mix, g, B(mb + 2), b1 - 2, self.style_for(b.slug), level=0.7, fade_bars=0, label="DJ DRUMS under the beat-only section")
-        mix.place(sB, kb, 8, g, B(mb + b1 - 2), stems=["other"], hp=(3000, 300), env=[(0, 0.1), (8, 0.8)], lyrics=False, label=f"{cB['title']} riff rising again")
-        mix.add(noise_riser(g[B(mb + b1)] - g[B(mb + b1 - 2)], gain=0.2), g[B(mb + b1 - 2)])
-        fill(mix, g, B(mb + b1), ["snare", "triplet", "toms", "dhol"][int(rng.integers(4))], n_beats=4)
-        mix.event(g[B(mb + 2)], "solo", "BEATS ONLY, then the drop", end=g[B(mb + b1)], slug=b.slug)
-        self.payoff(mb + b1, b.slug, fill_kind=None)
+        mid, mb, pay = m + a1, m + a1 + a2, m + a1 + a2 + b1
+        w, stems, _, gain = self.word_just_heard(a)
+        bed = self.sbeat(a.slug, best_loop(sA, a.exit - 2, ["drums"]))
+        mix.place(sA, bed, B(a1), g, B(m), stems=["drums", "bass", "other"], gain=0.85, lyrics=False, label=f"{cA['title']} groove, no voice")
+        if tempo_ratio(cA["bpm"], cB["bpm"]) <= 0.2:
+            mix.place(sA, bed, B(a2), g, B(mid), stems=["drums"], hp=(30, 500), gain=0.9, lyrics=False, label=f"{cA['title']} drums thinning out")
+        drum_layer(mix, g, B(mid), a2, "four", level=0.8, fade_bars=0, label="DJ DRUMS carry the tempo over")
+        mix.stutter(sA, w, g, B(m), [2, 1, 1, 2, 1, 1] + [1, 1, 0.5, 0.5, 1] + [0.5] * 8, stems=stems, gain=gain,
+                    label=f"DJ SOLO: '{w['roman']}' over the groove, then faster")
+        mix.add(noise_riser(g[B(mb)] - g[B(mid)], gain=0.22), g[B(mid)])
+        fill(mix, g, B(mb), "snare", n_beats=4, gain=0.6)
+        # B's beat arrives with a hit of its own, its riff opens up over four bars
+        mix.add(crash(gain=0.18), g[B(mb)])
+        mix.add(boom(tonic_hz(cB, 32.7), 1.2, 0.5), g[B(mb)])
+        self.beats_only(b.slug, b.pay, b1, B(mb), env=((0, 1), (1, 1)), label=f"{cB['title']} BEATS ONLY")
+        drum_layer(mix, g, B(mb), b1, self.style_for(b.slug), level=0.8, fade_bars=0, label="DJ DRUMS under the beat-only section")
+        mix.place(sB, self.sbeat(b.slug, b.pay), B(b1), g, B(mb), stems=["other"], hp=(1200, 120), env=[(0, 0.4), (B(b1), 0.9)], lyrics=False,
+                  label=f"{cB['title']} riff opening up")
+        mix.event(g[B(mb)], "solo", f"{cB['title']}'s beat and riff, then the drop", end=g[B(pay)], slug=b.slug)
+        self.payoff(pay, b.slug)
 
     def melt_source(self, slug, kind, bar, scratched=False):
         """(audio, anchor sample, how long the repeated bit lasts, name) for the bit that will repeat, heard just before source bar `bar`."""

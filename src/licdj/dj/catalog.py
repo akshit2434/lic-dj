@@ -12,8 +12,7 @@ Transition devices (overlap = both songs share a beat grid; cut = free time betw
   medley        8-24 bars   mashup: B's singer takes over A's music for a verse or two, then the bands swap underneath, B plays on
   dissolve      4 + 4-8     soft handover across any tempo: A melts into reverb, B's voice and melody step out of it, drums last
   word_loop     4 bars      one strong word just heard: full, full, half, half, chopped up while the beat closes, said once alone, DROP
-  dj_solo       15 bars     tension break: A tones down to one word repeating faster and faster, B's riff rises,
-                            drums only, then the drop
+  dj_solo       8 bars      the word just heard, played over A's groove and then faster, B's beat and riff alone, then the drop
   MELT family   5-6 bars    a word / the beat / the riff repeats faster and faster until it fuses into one note
                             (tuned to B's key), which climbs, dives or holds; straight into the DROP (or a scratch first)
 """
@@ -26,7 +25,7 @@ from .listen import first_hook
 OVERLAP = {"loop_vocal": 8, "loop_tease": 8, "vocal_first": 8, "beat_bridge": 8, "long_tease": 16}
 
 
-SOLO_BARS = (4, 4, 7)  # dj_solo: A tones down | single word repeats (tempo ramps) | silence, B rises, beats only
+SOLO_BARS = (2, 2, 4)  # dj_solo: word over A's groove | faster, tempo moves to B | B's beat and riff
 
 
 DEVICES = ("loop_vocal", "loop_tease", "vocal_first", "beat_bridge", "long_tease", "scratch_vocal", "rewind", "echo_cut", "dj_solo",
@@ -63,7 +62,7 @@ WORDY = {"word_loop", "word_spiral", "crab_drop", "fake_drop", "loop_tease", "ec
 
 # how hard a transition hits, 1 (you hardly notice it) to 5 (everything stops for it)
 IMPACT = {"medley": 1.6, "dissolve": 1.0, "vocal_first": 1.8, "beat_bridge": 2.0, "loop_vocal": 2.6, "echo_cut": 2.6, "loop_tease": 3.0,
-          "scratch_vocal": 3.2, "long_tease": 4.0, "word_loop": 4.0, "rewind": 4.2, "dj_solo": 4.3, "word_spiral": 4.7, "beat_melt": 4.8,
+          "scratch_vocal": 3.2, "long_tease": 4.0, "word_loop": 4.0, "rewind": 4.2, "dj_solo": 4.0, "word_spiral": 4.7, "beat_melt": 4.8,
           "dive_bomb": 4.9, "crab_drop": 5.0, "fake_drop": 5.0}
 
 
@@ -82,7 +81,7 @@ DEVICE_INFO = {
     "medley": "Medley: the next singer takes over this beat for a verse or two, then the bands swap",
     "dissolve": "Dissolve: melts into reverb, the next song steps out softly (any tempo)",
     "word_loop": "Word loop: one word just heard, whole, halved, chopped, said once alone, drop",
-    "dj_solo": "DJ solo: tone down, one word repeating, silence, riser, beats only, drop",
+    "dj_solo": "DJ solo: one word played over the groove, faster, next beat and riff, drop",
     "word_spiral": "INSANE word spiral: a word repeats faster and faster into one climbing note, drop",
     "beat_melt": "INSANE beat melt: the whole beat speeds up LOUD into one note, sudden drop",
     "dive_bomb": "INSANE dive bomb: speeds up into a note that falls into the bass, full-bass drop",

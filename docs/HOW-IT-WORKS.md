@@ -41,6 +41,8 @@ A new one is a method of that name in `blends.py`, `cuts.py` or `bigs.py`, its l
 - A riser runs straight into the drop. Build-ups only before a real chorus or drop.
 - Hard cuts land 4 to 8 bars before the hit.
 - A loop never contains a near-silent stretch.
+- The beat never goes away for long: no bars of silence, no half minute of wind-up, no word alone over a hum.
+- Tender songs get no DJ solo and no speed-up drops.
 - Never two big moments in a row, no soft/hard/soft seesaw.
 - Scratches are dry. The word is heard plainly first, every stroke swoops, and music or a beat always runs underneath and after.
 - Transitions are long enough to be felt, and wordplay uses a word the crowd just heard.

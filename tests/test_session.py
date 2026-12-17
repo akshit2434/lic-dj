@@ -47,6 +47,19 @@ def test_every_transition(music, device):
     assert s.blocks[1]["device"] == device and s.blocks[1]["song"] == "second"
 
 
+def test_dj_solo_keeps_the_energy(music):
+    """It once took 40 seconds and went silent in the middle."""
+    s = Session(5)
+    s.start("first")
+    s.add("second", "dj_solo")
+    wait(s, 2)
+    y, lands = audio(s, 1), s.blocks[1]["landsAt"]
+    assert lands <= 8.1 * 240 / min(s.cues["first"]["bpm"], s.cues["second"]["bpm"])
+    level = [np.sqrt((y[i: i + SR] ** 2).mean()) for i in range(0, int((lands - 1) * SR), SR // 2)]
+    after = np.sqrt((y[int(lands * SR): int((lands + 4) * SR)] ** 2).mean())
+    assert min(level) > 0.25 * after
+
+
 def test_transition_now_cuts_the_playing_song(music):
     s = Session(1)
     s.start("first")

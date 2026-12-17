@@ -26,6 +26,8 @@ from .listen import (
     sung,
 )
 
+TENDER = 0.7        # songs below this heat (flow.heat) are soft: no big tricks with them
+
 
 def roll_melt(device, rng):
     """Pick this transition's version of a melt device."""
@@ -137,7 +139,7 @@ def device_weights(ca, cb, a, b, sB, used, i, n, want=None):
     if b.land in ("chorus", "drop") and "rewind" not in used:
         w["rewind"] = 1.2 if r > 0.07 else 0.6
     w["echo_cut"] = 1.0 if r > 0.13 else 0.25
-    if "dj_solo" not in used and (first_hook(ca) or hook_line(ca, a.exit - 8, a.exit)) and drums_at(cb, b.pay, b.pay + 4) >= 0.6:
+    if "dj_solo" not in used and hook_line(ca, a.exit - 8, a.exit) and drums_at(ca, a.exit - 2, a.exit) >= 0.5 and drums_at(cb, b.pay, b.pay + 4) >= 0.6:
         w["dj_solo"] = 1.1 if i >= 1 else 0.4
     # insane drops: more likely when the tempos are too far apart to blend, never two in a row
     had = [d for d in used if d in MELT]
@@ -148,6 +150,8 @@ def device_weights(ca, cb, a, b, sB, used, i, n, want=None):
             w[d] = scale * (1.0 if has_word or d == "beat_melt" else 0.4)
     if want is not None:
         w = {d: x * math.exp(-((IMPACT[d] - want) / 1.1) ** 2) for d, x in w.items()}
+    if heat(ca) < TENDER:       # a tender song is not a playground
+        w = {d: x for d, x in w.items() if d != "dj_solo" and d not in MELT}
     if b.land == "verse":       # nothing to build up to: no big wind-ups into a verse
         w = {d: x for d, x in w.items() if d not in BIG}
     for d in list(w):
@@ -264,7 +268,7 @@ def builds_up(c, leg, j):
 
 
 def assign_moves(leg, c, song, rng):
-    calm = heat(c) < 0.7        # a tender song is not a playground
+    calm = heat(c) < TENDER        # a tender song is not a playground
     """In-song moves on 60% of phrase boundaries (always on a skip seam, never the same twice in a row).
     Build-ups (risers, rolls, speed-up, hold) only go in front of a chorus or drop; mid-section gets light moves."""
     last = None
