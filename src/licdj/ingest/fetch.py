@@ -11,7 +11,7 @@ from ..paths import INBOX
 from .audio import decode, save
 
 AUDIO_FILES = {".mp3", ".m4a", ".aac", ".flac", ".wav", ".ogg", ".opus", ".webm", ".wma", ".aiff", ".aif", ".mp4"}
-NOT_THE_SONG = re.compile(r"\b(live|cover|karaoke|instrumental|slowed|reverb|lo-?fi|remix|mashup|8d|nightcore|sped|teaser|trailer|reaction|jukebox|dance|status)\b", re.I)
+NOT_THE_SONG = re.compile(r"\b(live|cover|karaoke|instrumental|slowed|reverb|lo-?fi|remix|mashup|8d|nightcore|sped|teaser|trailer|reaction|jukebox|dance|status|edit|bass boosted|vocals only|without music|ringtone|16d|mix|unplugged|jhankar|dj)\b", re.I)
 
 
 def slugify(s: str) -> str:
@@ -33,16 +33,18 @@ def search(query: str) -> dict:
     """Best match for a song name: the normal studio version, not a live take, remix or cover."""
     with _youtube(extract_flat=True) as y:
         res = y.extract_info(f"ytsearch8:{query} audio", download=False)["entries"]
+    res = [e for e in res if e.get("title")]        # when YouTube is asked too often, it answers with nameless results
     want = set(slugify(query).split("-"))
 
     def score(i, e):
         d = e.get("duration") or 0
         bad = len({m.lower() for m in NOT_THE_SONG.findall(e["title"])} - want)
         hit = len(want & set(slugify(e["title"] + " " + (e.get("channel") or "")).split("-"))) / max(1, len(want))
-        return 2 * hit - 1.5 * bad - 0.12 * i - (3 if not 100 <= d <= 480 else 0)
+        film = bool(re.search(r"\bvideo\b", e["title"], re.I)) and not re.search(r"\b(lyric|lyrics|lyrical|audio)\b", e["title"], re.I)     # talking, pauses
+        return 2 * hit - 1.5 * bad - 0.4 * film - 0.12 * i - (3 if not 100 <= d <= 480 else 0)
 
     if not res:
-        raise RuntimeError("nothing found")
+        raise RuntimeError("nothing found (or YouTube wants a break: try again in a few minutes)")
     return max(enumerate(res), key=lambda x: score(*x))[1]
 
 

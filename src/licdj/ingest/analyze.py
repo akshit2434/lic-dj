@@ -58,7 +58,8 @@ def regularize_downbeats(beats: np.ndarray, downbeats: np.ndarray, bpb: int = 4)
                 is_db[j] = True
     win = bpb * 8
     phase_at = np.zeros(len(beats), int)
-    cur = None
+    first = np.nonzero(is_db)[0]
+    cur = int(np.bincount(first[:8] % bpb).argmax()) if len(first) else None
     for start in range(0, len(beats), bpb * 2):
         seg = slice(start, min(start + win, len(beats)))
         counts = np.zeros(bpb)
@@ -71,6 +72,34 @@ def regularize_downbeats(beats: np.ndarray, downbeats: np.ndarray, bpb: int = 4)
             cur = best
         phase_at[start : start + bpb * 2] = cur
     return np.array([beats[i] for i in range(len(beats)) if i % bpb == phase_at[i]])
+
+
+def one_count(beats: np.ndarray, downbeats: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The beat model sometimes counts parts of a song in double time (79 BPM, then 158, then 79). The song itself is steady, so count all
+    of it the same way: the one closer to 120 BPM. A single missed beat is filled in on the way."""
+    d = np.diff(beats)
+    near = lambda period: np.abs(d / period - 1) < 0.07
+    usual = float(np.median(d))
+    other = max((usual / 2, usual * 2), key=lambda p: near(p).sum())
+    period = usual
+    if near(other).mean() >= 0.08:
+        usual, other = float(np.median(d[near(usual)])), float(np.median(d[near(other)]))
+        period = min(usual, other, key=lambda p: abs(np.log2(60 / p / 120)))
+    halved, doubled = near(period * 2), near(period / 2)
+    if doubled.mean() >= 0.08:      # bars counted in double time say nothing about where the long bars start
+        at = np.clip(np.searchsorted(beats, downbeats - 0.07), 0, len(d) - 1)
+        downbeats = downbeats[~doubled[at]]
+    full = np.sort(np.r_[beats, (beats[:-1] + d / 2)[halved]])
+    if not doubled.any():
+        return full, downbeats
+    anchor = int(np.argmax(np.abs(np.diff(full) / period - 1) < 0.07))      # start where the count is right, then walk both ways
+    def walk(times):
+        kept = [times[0]]
+        for t in times[1:]:
+            if abs(t - kept[-1]) > 0.75 * period:
+                kept.append(t)
+        return kept
+    return np.array(walk(full[anchor::-1])[::-1] + walk(full[anchor:])[1:]), downbeats
 
 
 def tempo(beats: np.ndarray) -> float:
@@ -133,6 +162,7 @@ def analyze(slug: str) -> dict:
     beats, downbeats = track_beats(mix)
     if len(beats) < 32:
         raise RuntimeError("no beat found in this song")
+    beats, downbeats = one_count(beats, downbeats)
     bpm = tempo(beats)
     downbeats = regularize_downbeats(beats, downbeats)
     bars = list(zip(downbeats[:-1], downbeats[1:]))

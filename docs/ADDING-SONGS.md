@@ -20,7 +20,7 @@ Each step writes its own file into `music/<song>/` and is skipped if that file e
 |---|---|---|
 | `fetch` | `mix.flac` | finds the studio version on YouTube (not live, cover or remix) and downloads it with yt-dlp, or reads your file |
 | `stems` | `vocals` `drums` `bass` `other` `.flac` | Demucs takes the song apart |
-| `analysis` | `analysis.json` | Beat This! finds the beats; tempo, bars, key, loudness and energy per bar |
+| `analysis` | `analysis.json` | Beat This! finds the beats, and the whole song is counted at one speed (the model sometimes switches to double time); tempo, bars, key, loudness and energy per bar |
 | `lyrics` | `lyrics.json` | official lyrics from LRCLIB, every word lined up with the voice by a speech model |
 | `tags` | `tags.json` | one Claude call for mood and hook words. *Optional* |
 | `onsets` | `onsets.json` | the exact start of every word; whether the drums sit early or late |
