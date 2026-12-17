@@ -3,7 +3,7 @@ import pytest
 
 pytest.importorskip("librosa")
 
-from licdj.ingest.analyze import one_count, regularize_downbeats, without_extras  # noqa: E402
+from licdj.ingest.analyze import one_count, regularize_downbeats, steady_part, without_extras  # noqa: E402
 
 
 def counted(period, parts):
@@ -43,3 +43,12 @@ def test_a_beat_marked_twice_counts_once():
     beats, _ = counted(0.43, [(64, False)])
     noisy = np.sort(np.r_[beats, beats[20] - 0.09, beats[40] + 0.08, beats[41] - 0.1])
     assert np.allclose(without_extras(noisy), beats)
+
+
+def test_only_the_steady_part_of_a_song_is_used():
+    fast = np.arange(260) * 0.58
+    slow = fast[-1] + np.arange(1, 90) * 0.76
+    got = steady_part(np.r_[fast, slow])
+    assert abs(len(got) - 260) <= 5 and np.allclose(np.diff(got)[:-5], 0.58)
+    changing = np.r_[np.arange(100) * 0.8, 80 + np.arange(130) * 0.63]
+    assert len(steady_part(changing)) == len(changing)

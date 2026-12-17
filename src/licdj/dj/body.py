@@ -17,6 +17,8 @@ class SongBody:
         mix, g = self.mix, self.g
         s, c = self.songs[leg.slug], self.cues[leg.slug]
         mb = self.m[leg.slug]["pay"]
+        if leg.egg and leg.egg["kind"] == "drums" and holes(self.songs[nxt.slug], nxt.pay, 1, ["drums"]) > 0.3:
+            leg.egg["kind"] = "riff"        # decided before the song makes room for the other drums, or its own bar would be missing
         for j, (src, n, tag) in enumerate(leg.body):
             mv = leg.moves.get(j)
             egg = leg.egg if leg.egg and leg.egg["chunk"] == j else None
@@ -74,8 +76,6 @@ class SongBody:
         mix, g = self.mix, self.g
         sA, cA, sB, cB = self.songs[a.slug], self.cues[a.slug], self.songs[b.slug], self.cues[b.slug]
         kind = egg["kind"]
-        if kind == "drums" and holes(sB, b.pay, 1, ["drums"]) > 0.3:
-            kind = "riff"
         if kind == "riff":
             mix.place(sB, self.sbeat(b.slug, b.pay), 4, g, t_end - 4, stems=["other"], hp=(400, 250), gain=0.55, fade_in=0.5, fade_out=1,
                       lyrics=False, label=f"EGG: {cB['title']} riff")

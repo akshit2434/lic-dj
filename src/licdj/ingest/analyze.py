@@ -120,6 +120,19 @@ def one_count(beats: np.ndarray, downbeats: np.ndarray) -> tuple[np.ndarray, np.
     return np.array(walk(full[anchor::-1])[::-1] + walk(full[anchor:])[1:]), downbeats
 
 
+def steady_part(beats: np.ndarray, min_beats: int = 192) -> np.ndarray:
+    """Some songs slow down for a last part, or speed up after a free intro. If one long stretch is steady (48 bars or more), that stretch
+    is what the DJ plays. Otherwise everything stays, and the cue sheet decides whether the song can be mixed."""
+    d = np.diff(beats)
+    if np.mean(np.abs(d / np.median(d) - 1) < 0.07) >= 0.85:
+        return beats
+    local = np.array([np.median(d[max(0, i - 4): i + 5]) for i in range(len(d))])
+    same = np.abs(local / np.median(d) - 1) < 0.05
+    edges = np.flatnonzero(np.diff(np.r_[0, same, 0]))
+    a, b = max(zip(edges[::2], edges[1::2]), key=lambda r: r[1] - r[0], default=(0, 0))
+    return beats[a: b + 1] if b - a >= min_beats else beats
+
+
 def tempo(beats: np.ndarray) -> float:
     """Median of local line fits over 16 beats: robust to intros without a beat and to the tracker's 20 ms steps."""
     W = 16
@@ -181,7 +194,8 @@ def analyze(slug: str) -> dict:
     if len(beats) < 32:
         raise RuntimeError("no beat found in this song")
     beats, downbeats = one_count(beats, downbeats)
-    beats = without_extras(beats)
+    beats = steady_part(without_extras(beats))
+    downbeats = downbeats[(downbeats > beats[0] - 0.1) & (downbeats < beats[-1] + 0.1)]
     bpm = tempo(beats)
     downbeats = regularize_downbeats(beats, downbeats)
     bars = list(zip(downbeats[:-1], downbeats[1:]))
