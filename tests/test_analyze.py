@@ -3,7 +3,7 @@ import pytest
 
 pytest.importorskip("librosa")
 
-from licdj.ingest.analyze import one_count, regularize_downbeats  # noqa: E402
+from licdj.ingest.analyze import one_count, regularize_downbeats, without_extras  # noqa: E402
 
 
 def counted(period, parts):
@@ -37,3 +37,9 @@ def test_a_missed_beat_is_filled_in():
     beats, bars = counted(0.5, [(128, False)])
     got, _ = one_count(np.delete(beats, 50), bars)
     assert np.allclose(got, beats)
+
+
+def test_a_beat_marked_twice_counts_once():
+    beats, _ = counted(0.43, [(64, False)])
+    noisy = np.sort(np.r_[beats, beats[20] - 0.09, beats[40] + 0.08, beats[41] - 0.1])
+    assert np.allclose(without_extras(noisy), beats)

@@ -62,8 +62,14 @@ def warp(y: np.ndarray, src_times: np.ndarray, dst_times: np.ndarray, pitch: flo
     src = np.round((src_times - src_times[0]) * SR).astype(int)
     dst = np.round((dst_times - dst_times[0]) * SR).astype(int)
     src[-1] = min(src[-1], len(y))
-    speed = np.repeat(np.diff(src) / np.maximum(1, np.diff(dst)), np.maximum(0, np.diff(src)))
-    return _fit(_stretch(y[: src[-1]], speed, pitch), dst[-1])
+    rates, usual = np.diff(src) / np.maximum(1, np.diff(dst)), src[-1] / max(1, dst[-1])
+    if rates.min() < 0.6 * usual or rates.max() > 1.6 * usual:      # beats this uneven are a mistake: stretching each to fit would smear
+        rates = np.full(len(rates), usual)
+    speed = np.repeat(rates, np.maximum(0, np.diff(src)))
+    out = _stretch(y[: src[-1]], speed, pitch)
+    if len(out) < dst[-1] - 0.01 * SR:      # it came out short: never leave a hole, go a little slower instead
+        out = _stretch(y[: src[-1]], speed * len(out) / dst[-1], pitch)
+    return _fit(out, dst[-1])
 
 
 def shift_pitch(y: np.ndarray, semitones: float) -> np.ndarray:

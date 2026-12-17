@@ -43,7 +43,7 @@ export class SetPlayer {
 
   // ---- controls
   async wake() {                      // call it first thing after a click: browsers only allow sound then
-    this.ctx ??= new AudioContext({ sampleRate: 44100 });
+    this.ctx ??= new AudioContext({ sampleRate: 44100, latencyHint: 'playback' });     // a big buffer: no dropouts on a busy computer
     await this.ctx.resume();
   }
   async begin() { await this.wake(); this.#stopAll(); this.playing = true; this.stalled = true; this.anchor.pos = 0; }

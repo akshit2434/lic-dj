@@ -74,6 +74,24 @@ def regularize_downbeats(beats: np.ndarray, downbeats: np.ndarray, bpb: int = 4)
     return np.array([beats[i] for i in range(len(beats)) if i % bpb == phase_at[i]])
 
 
+def without_extras(beats: np.ndarray) -> np.ndarray:
+    """Sometimes the model marks one beat twice, a tenth of a second apart. Mixed as it is, that sliver would be stretched to a whole beat:
+    a smear, then a hole. Of such a pair, keep the beat that fits its neighbours."""
+    b = list(beats)
+    period = float(np.median(np.diff(beats)))
+    off = lambda i, j: abs((b[j] - b[i]) / period - max(1, round((b[j] - b[i]) / period))) if 0 <= i and j < len(b) else 0.0
+    i = 0
+    while i < len(b) - 1:
+        if b[i + 1] - b[i] >= 0.6 * period:
+            i += 1
+            continue
+        drop_first = off(i - 1, i + 1) + off(i + 1, i + 2)
+        drop_second = off(i - 1, i) + off(i, i + 2)
+        b.pop(i if drop_first < drop_second else i + 1)
+        i = max(0, i - 1)
+    return np.array(b)
+
+
 def one_count(beats: np.ndarray, downbeats: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """The beat model sometimes counts parts of a song in double time (79 BPM, then 158, then 79). The song itself is steady, so count all
     of it the same way: the one closer to 120 BPM. A single missed beat is filled in on the way."""
@@ -163,6 +181,7 @@ def analyze(slug: str) -> dict:
     if len(beats) < 32:
         raise RuntimeError("no beat found in this song")
     beats, downbeats = one_count(beats, downbeats)
+    beats = without_extras(beats)
     bpm = tempo(beats)
     downbeats = regularize_downbeats(beats, downbeats)
     bars = list(zip(downbeats[:-1], downbeats[1:]))

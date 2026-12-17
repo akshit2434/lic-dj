@@ -252,3 +252,7 @@ Same DJ, new structure: one package, one folder per song, one command, Windows a
 - **Lyric alignment without a compiler.** Our own Viterbi over the same speech model gives the same word times (median difference 0) and peaks at 2.7 GB of memory instead of 11.8 GB.
 - **Beats, key, loudness and energy** come out identical for the six songs compared, the cue sheets for all 18.
 - Founder report: songs were queued and the set restarted by itself around 21:40. Cause: test scripts of the coding agent, pointed at the running player. Now only the window in control can change a set, a restart has to be confirmed, and tests never touch a running player (`tests/test_server.py`).
+
+## "It chops before the drum cut" (17 Dec 2026)
+
+London Thumakda again, 0.3 s of complete silence in the mix. The beat model had marked a beat twice, 0.08 s apart. Warping stretched that sliver to a whole beat, and the stretcher came back short. 12 songs had such beats. Now extra beats are removed when a song is analysed, uneven beats are stretched evenly, and a short result is stretched again instead of padded with silence. 84 test blocks (104 minutes) after the fix: no silence longer than 150 ms, and those five are spaces between drum hits.
